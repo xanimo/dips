@@ -75,7 +75,7 @@ This is the same obstacle the SegWit activation draft describes, and the two sho
 
 The pre-BIP9 <code>IsSuperMajority</code> mechanism, which compares <code>GetBaseVersion() = nVersion % 256</code> and so never reads the chain ID.
 
-SegWit activates when <code>nSegwitEnforceVersion</code> base-version blocks reach the supermajority at or after <code>nSegwitStartHeight</code>. MWEB sits one rung above at <code>nMwebEnforceVersion >= nSegwitEnforceVersion</code>, so MWEB cannot activate before or without SegWit. Both answers latch, because extension blocks hold funds and a mid-flight deactivation would strand them.
+SegWit activates when <code>nSegwitEnforceVersion</code> base-version blocks reach the supermajority at or after <code>nSegwitStartHeight</code>. MWEB sits one rung above at <code>nMwebEnforceVersion >= nSegwitEnforceVersion</code>, and <code>IsMWEBEnabled</code> also requires SegWit to be active, so MWEB cannot activate before or without SegWit whatever the parameters say. Both answers latch, because extension blocks hold funds and a mid-flight deactivation would strand them.
 
 Mainnet thresholds are <code>nMajorityEnforceBlockUpgrade = 1500</code> of <code>nMajorityWindow = 2000</code>, so 75% of a rolling 2000-block window, about a day and a half at target spacing.
 
@@ -202,7 +202,7 @@ Three documents in the branch carry the detail this DIP summarises:
 
 Current test state on the reference branch: the full unit suite passes in the sanitiser tree, including every MWEB case, and <code>mweb-version6-activation.py</code> and <code>mweb-p2p-relay.py</code> both pass in a wallet-enabled tree. The sanitiser tree is configured <code>--disable-wallet</code>, so the two functional tests need a separate build. Counts are in the commit messages, which do not drift.
 
-The Litecoin fix triage covers nine upstream commits from the pinned tag to v0.21.5.8: five under <code>src/libmw</code> and <code>src/mweb</code>, and four that change how MWEB behaves from <code>net_processing.cpp</code>, <code>validation.cpp</code> and <code>txmempool.cpp</code>. One is not applicable for absence and seven are ported, several in a different shape than upstream because the port's structure differs. The ninth, which evicts mempool conflicts when a block connects, has a counterpart in the port that has not been compared with it case by case. The differences are recorded per commit.
+The Litecoin fix triage covers nine upstream commits from the pinned tag to v0.21.5.8: five under <code>src/libmw</code> and <code>src/mweb</code>, and four that change how MWEB behaves from <code>net_processing.cpp</code>, <code>validation.cpp</code> and <code>txmempool.cpp</code>. One is not applicable for absence and seven are ported, several in a different shape than upstream because the port's structure differs. The ninth, which evicts mempool conflicts when a block connects, is ported in part: a transaction a block mines only part of now leaves the mempool as a conflict, so the wallet is told. The rest of it handles MWEB transactions in the mempool that spend each other's outputs, which the port's mempool refuses. The differences are recorded per commit.
 
 == What has to be true before this is proposed for activation ==
 

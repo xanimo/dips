@@ -83,7 +83,9 @@ The port latches on that 75% threshold, which is not the number the plan of reco
 
 Both tiers were live on this chain once. Dogecoin 1.10 enforced new rules on new-version blocks at <code>nMajorityEnforceBlockUpgrade</code> and rejected outdated blocks at <code>nMajorityRejectBlockOutdated</code>. 1.14 moved deployment to height gating through <code>BIP65Height</code>, and <code>nMajorityRejectBlockOutdated</code> has been read nowhere since. Restoring the 95% behaviour therefore means rewiring the rejection path rather than changing a constant, and that work is not in this port.
 
-Until it is, the guarantee is weaker than the plan assumes. Old-version blocks stay valid after the latch, so a base-version-4 block mined after MWEB activates is accepted and simply cannot carry extension block data. This draft records the gap rather than resolving it, because choosing between justifying 75% and implementing 95% belongs to review.
+Until it is, the guarantee is weaker than the plan assumes. Old-version blocks stay valid after the latch, so a base-version-4 block mined after MWEB activates is accepted and simply cannot carry extension block data. The reference branch stays at 75%.
+
+Branch <code>mweb-hardening-ladder</code> carries the activation that dogecoin/dips#13 specifies, on top of the reference branch. It counts against <code>nDeploymentThreshold</code>, which is 1900 of 2000 on mainnet and 750 of 1000 on testnet, and takes the 95% number without the rejection, so an old-version block is still valid after the threshold is met. It counts only the low four bits of the base version and only blocks from the start height, applies the rules a lock-in period after the threshold is met, gives each deployment an expiry height, and has a created block signal with no option set. MWEB's threshold is met there only where SegWit's has been, and the check in <code>IsMWEBEnabled</code> is kept. Off regtest a node does not start when a deployment is configured with a lock-in period shorter than one window. The count is of signalling, so a pool that sets the version in its own software on a node without the rules counts toward it.
 
 === The chain as it actually is ===
 
@@ -193,6 +195,8 @@ Wallets that do not implement MWEB continue to work unchanged and simply cannot 
 Branch [https://github.com/xanimo/dogecoin/tree/mweb-consensus-hardening mweb-consensus-hardening] at <code>xanimo/dogecoin</code>, rebased onto <code>dogecoin/dogecoin</code> master. The great majority of the diff is the <code>secp256k1-zkp</code> subtree; the hand-written surface is roughly 8,000 lines of code across <code>src/libmw</code>, <code>src/mweb</code>, <code>validation.cpp</code> and <code>net_processing.cpp</code>, and 2,800 of tests. Exact counts move with every rebase and are left to the branch rather than quoted here.
 
 Branch [https://github.com/xanimo/dogecoin/tree/mweb-input-key-aggregation mweb-input-key-aggregation] carries the alternative input key model described above, one commit on top of the reference branch. Builds and passes the unit suite and both functional tests.
+
+Branch [https://github.com/xanimo/dogecoin/tree/mweb-hardening-ladder mweb-hardening-ladder] at <code>ff9dcde1cb</code> is the reference branch at <code>56b6a57599</code> with the activation commits of dogecoin/dips#13 ported onto it. The unit suite and the 78 functional tests of the default list pass there on regtest. It has not run on a public network.
 
 Three documents in the branch carry the detail this DIP summarises:
 

@@ -129,7 +129,9 @@ The magic bytes are the single field whose value depends on the naming decision:
 
 Even under N1/N2 (identical magic), Dogecoin PSBTs are not unconditionally interchangeable with Bitcoin PSBTs, and the DIP must state this so "compatible" is not overread:
 
-* No SegWit (currently). Until SegWit activates on Dogecoin (separate DIP), <code>PSBT_IN_WITNESS_UTXO</code>, witness-script, and witness-related fields are not meaningful for Dogecoin mainnet inputs; only <code>PSBT_IN_NON_WITNESS_UTXO</code> applies. The PSBT format still carries these fields structurally, but Dogecoin signers must not produce witness signatures for non-witness inputs. If/when SegWit activates, the witness fields become live and this restriction lifts.
+* No SegWit (currently). Until SegWit activates on Dogecoin (separate DIP), <code>PSBT_IN_WITNESS_UTXO</code>, witness-script, and witness-related fields are not meaningful for Dogecoin mainnet inputs; only <code>PSBT_IN_NON_WITNESS_UTXO</code> applies. The PSBT format still carries these fields structurally, but Dogecoin signers must not produce witness signatures for non-witness inputs.
+* The amount of an input comes from its previous transaction. A witness UTXO is bound to nothing, and a signature for an input that is not a witness input commits to no amount, so a PSBT that gives a witness UTXO for such an input can state any amount and the signature stays valid. A signer must not sign such an input from a witness UTXO, and a reader must not compute a fee from one. On the reference branch before this was enforced, a PSBT spending a 1000 coin with a witness UTXO saying 10.5 and one output of 10 was decoded with a fee of 0.5, signed, and mined paying 990 in fees.
+* Every input carries <code>PSBT_IN_NON_WITNESS_UTXO</code>, witness inputs included once SegWit activates, and a signer checks it against the outpoint, by hash and by output index, before it reads anything from it. A BIP143 signature commits to the amount of its own input and not to the others', so with witness UTXOs alone a signer can be shown false amounts over two signing rounds and sign away the difference (CVE-2020-14199). A combiner keeps the non-witness UTXO when a witness UTXO is added. An output index past the end of the previous transaction is refused when the PSBT is read: the reference branch before this read past the end and stopped the node.
 * AuxPoW headers. PSBT operates on transactions, not headers, so AuxPoW does not affect the format directly. No PSBT field encodes header/version data.
 * Address and script types. Dogecoin's address prefixes and (post-SegWit) bech32 HRPs (<code>doge</code>/<code>tdge</code>/<code>dcrt</code>) differ from Bitcoin; tooling that derives addresses from PSBT output scripts must use Dogecoin network parameters. This is a tooling concern, not a format change.
 * Proprietary type space. BIP174 reserves keytype <code>0xFC</code> for proprietary use with a length-prefixed string identifier. Any genuinely Dogecoin-specific PSBT data (should the need arise) should use the proprietary namespace with a <code>"doge"</code> identifier rather than minting new global/input/output keytypes, to avoid colliding with future BIP174 assignments.
@@ -145,7 +147,7 @@ Even under N1/N2 (identical magic), Dogecoin PSBTs are not unconditionally inter
 Two independent implementations target this format, both currently using the
 unmodified BIP174 magic (<code>0x70736274ff</code>):
 
-* Dogecoin Core on branch <code>1.15.0-dev-bip174-psbt</code>. Imports the
+* Dogecoin Core on branch <code>1.15.0-dev-bip174-psbt</code>, with the two commits after a40795d8f1 that enforce the input rules above (<code>psbt-index.py</code>, <code>psbt-legacy-utxo.py</code>). Imports the
   upstream BIP174 PSBT structures and the refactored signing API into
   <code>src/script/sign.{h,cpp}</code> and <code>src/rpc/rawtransaction.cpp</code>,
   with <code>src/wallet/test/psbt_wallet_tests.cpp</code> and the
@@ -171,7 +173,7 @@ branches change; if N1/N2, no change to the wire format is required.
 
 == Open questions for discussion ==
 
-# N1 vs N2 vs N3: the compatibility-vs-identity decision, made with the magic-byte coupling explicit.
+# N1 vs N2 vs N3: the compatibility-vs-identity decision, made with the magic-byte coupling explicit. Under N1 and N2 a Bitcoin signer that accepts a Dogecoin PSBT shows its outputs with Bitcoin version bytes, so a user cannot compare the address on the device with the Dogecoin address they meant to pay, and amounts above 21 million exceed the range Bitcoin tooling checks against. N3's refusal is what keeps a device's address check meaningful.
 # If N2: is a format whose bytes say "psbt" but whose name says "PSDT" acceptable, or is that worse than either pure option?
 # Should Dogecoin adopt PSBT v2 (BIP370) now, or standardize v0 first and defer v2?
 # Should any Dogecoin-specific data use the BIP174 proprietary (<code>0xFC</code>) namespace with a <code>"doge"</code> identifier, and is any such data actually needed today?

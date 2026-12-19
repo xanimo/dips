@@ -158,6 +158,15 @@ The standing objection to extension blocks on this chain is that they are miner 
 
 This is the port's property rather than one it inherits. Litecoin's <code>Node::ContextualCheckBlock</code> at v0.21.5.6 rejects a block after activation that carries no extension block as <code>mweb-missing</code>, so a miner there cannot produce a valid block without implementing MWEB. The port allows the omission because requiring an extension block forks the chain at the latch, since a threshold below all of the hashrate leaves the rest producing blocks the others would reject, which at 1900 of 2000 is up to a twentieth. What Litecoin gets from that rule has to be written down here instead, and is: only a HogEx spends a pool or peg-in output, a block with no extension block creates no peg-in output, and a block with no extension block whose last transaction pays the pool script as its first output is a copy that has lost its extension block. The last is refused as <code>mweb-missing</code>, which is Litecoin's name for it, and as a damaged copy rather than as the block: a peer that offers <code>NODE_WITNESS</code> and not <code>NODE_MWEB</code> holds every block in that form under the same hash, and an upgraded node asks only peers that offer <code>NODE_MWEB</code> for a block after the latch.
 
+After MWEB applies, a block may leave out its extension block, and these rules hold for every block:
+
+# Only a HogEx spends an output that pays the pool script or a peg-in script. Both are witness programs of versions no script rule gives a meaning to, so without this rule the interpreter lets anyone spend them, and a block with no extension block could spend the pool as an ordinary input (<code>bad-txns-spends-mweb-output</code>).
+# A block with no extension block creates no peg-in output (<code>bad-pegin-no-mweb</code>).
+# A block with no extension block whose last transaction pays the pool script as its first output is a copy that has lost its extension block, and is refused as such and not as the block (<code>mweb-missing</code>).
+# Every kernel carries a stealth excess (<code>bad-mweb-no-stealthexcess</code>). Without one a body publishes its stealth offset in the clear, which for a peg-in is the sender key of its output, so this is the rule the wallet section above asks of wallets, made consensus. Litecoin does not have it. Nothing has been mined under these rules, so no body needs it.
+
+The reference branch enforces all four. A node built from this text without the first follows a block that spends the pool, which in review it did on regtest, while the reference node refuses it, so the rules are part of the specification and not of the port.
+
 This draft does not resolve the objection. It records that MWEB carries it, and that the peg-in is the point at which a holder chooses to accept it.
 
 === Cryptography ===
@@ -260,7 +269,7 @@ None of this answers the first open question, whether Dogecoin wants optional co
 # The activation ladder shares its blocker with SegWit. Should the two be proposed as one deployment, or does MWEB wait until SegWit has activated by whatever mechanism is chosen?
 # Who reviews the cryptography? The divergences above are argued, not proven, and the author is not a suitable reviewer of his own scheme.
 # Should the range proof commit the output message as extra data, matching Litecoin, even though the output signature already covers it?
-# Which input key model should ship? The reference branch takes Litecoin's unset-bit branch and signs more under it; <code>mweb-input-key-aggregation</code> takes Litecoin's wallet behaviour. The first is tested and the second is not.
+# Which input key model should ship? The reference branch takes Litecoin's unset-bit branch and signs more under it; <code>mweb-input-key-aggregation</code> takes Litecoin's wallet behaviour. Under the first a spend with no outputs and no stealth excess publishes the one-time key of what it spends to whichever node it reaches first, which a consensus rule cannot take back, and under the second it does not. The aggregated model applies cleanly on top of the reference branch, and the unit suite and the ten mweb and segwit functional tests pass there.
 # Should the inert input stealth key field be removed from the wire format rather than carried as parsed-and-ignored?
 # What activation heights and versions, and on what evidence? The census says the window is not the constraint and pool coordination is.
 # Should <code>secp256k1-zkp</code> be a subtree, a submodule, or a dependency built through <code>depends</code>?

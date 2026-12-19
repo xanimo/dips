@@ -131,7 +131,9 @@ A receiver that publishes one address forever hands every payer the same string,
 
 A serving peer is trusted to be complete. <code>sptweaks</code> names the block its entries were derived from, and a node that cannot answer for that block says nothing rather than answering for another, so a client can reject an answer that does not match its own header at that height. A client must perform that check; the message being right is not the same as the client verifying it.
 
-What remains is omission. Nothing commits a block's tweaks, so a peer that leaves one entry out hides one payment and the client cannot tell. The next section sketches what closing that would take.
+What remains is omission, and substitution, which is the same attack: a peer that replaces one entry's point with another derives a candidate nobody owns, so the payment is hidden as if the entry were left out. Nothing commits a block's tweaks, so the client cannot tell either. The next section sketches what closing that would take.
+
+A client that fetches a matched block from the peer that served its tweaks tells that peer which blocks pay it. It fetches matched blocks from other peers.
 
 Scanning needs the wallet unlocked. The keys are derived from the HD master on every call and the live scanner returns early while locked, so an encrypted wallet receives nothing until it is opened, and the scan key is never held apart from the spend key. A light client that wants to scan with the scan key alone, which is the separation the scheme is built around, cannot do it with this wallet as written.
 

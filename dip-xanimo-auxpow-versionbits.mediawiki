@@ -130,7 +130,11 @@ Regtest uses 750 of 1000, which is not its second tier.
 
 The three are read from the parameters of the height being checked and the
 state is recomputed from the chain, so changing one moves the height at which
-an earlier deployment applied. They MUST NOT change on a chain once a
+an earlier deployment applied. The count for a block is its parent's, plus the
+block, less the block that leaves the window, so a node that restarts late in
+a deployment nothing has signalled for takes one step a block and does not
+count a whole window again for each, which over the 1,576,800 blocks proposed
+below would be 3,151,603,000 index reads under cs_main. They MUST NOT change on a chain once a
 deployment has a start height there. A deployment that needs other values is
 not served by these three and needs a window, threshold or lock-in field that
 only its own count reads, which the reference branches do not have. On mainnet
@@ -222,7 +226,16 @@ after one, and it does not see pools or exchanges that accept no connections.
 For the same reason the threshold does not give the number the MWEB draft
 asks for, which is the share of hashrate that has to enforce the extension
 block rules for the pool to be safe. 1900 of 2000 is a bound on signalling.
-This document states no bound on enforcement.
+This document states no bound on enforcement, and what that leaves open is
+concrete. If the pools that signal run nodes without the rules, the threshold
+is met with none of the hashrate enforcing them, and after the lock-in period a
+1.14 node accepts, in a block, a spend of a witness output with an empty
+scriptSig and no witness. Such a block is valid to every node that does not
+enforce SegWit, so if those pools hold the majority the upgraded nodes are the
+minority chain and the coins are spent on the other. Signalling from a node,
+which <code>createauxblock</code> and <code>getauxblock</code> give, is the only
+signal that says the rules are run, and the lock-in period is the time to
+confirm, off chain, that the pools counted have upgraded.
 
 Base versions are ordered, so a higher rung signals every lower one. A
 base-version-6 block signals both SegWit (v5) and MWEB (v6). SegWit depends on

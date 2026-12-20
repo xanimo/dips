@@ -16,7 +16,7 @@ Draft for discussion. This specifies a rule under which an output locked to the 
 
 == Abstract ==
 
-A claim is 80 bytes in an <code>OP_RETURN</code> output that commit to the public key or redeem script behind a hashed output and to a destination script, and that only someone who knows the key or script can make. From an activation height, an input that spends a pay-to-pubkey-hash or pay-to-script-hash output is valid only if a claim for it is buried at least 2N blocks and the transaction pays that claim's destination the value of the input less a bounded fee. A claim counts only if it is at least N blocks below the height its key or script goes on chain at, and an output whose key or script went on chain with no such claim is spent as it is today. An output locked with <code>OP_CHECKSIGPQVERIFY</code> to an accepted algorithm is exempt.
+A claim is 80 bytes in an <code>OP_RETURN</code> output that commit to the public key or redeem script behind a hashed output and to a destination script, and that only someone who knows the key or script can make. From an activation height, an input that spends a pay-to-pubkey-hash or pay-to-script-hash output is valid only if a claim for it is buried at least N blocks and the transaction pays that claim's destination the value of the input less a bounded fee. A claim counts only if it is below the height its key or script goes on chain at and at least N blocks below the height a spend first gives it, and an output whose key or script went on chain with no such claim is spent as it is today. An output locked with <code>OP_CHECKSIGPQVERIFY</code> to an accepted algorithm is exempt.
 
 == Motivation ==
 
@@ -55,7 +55,7 @@ For each rescued input:
 # Let x be the data of the last push of the scriptSig. If the scriptSig does not parse, or HASH160(x) is not the hash in the output, fail.
 # If x has no claim for this block and is on chain for it, the input is not a rescued input and no later step applies to it.
 # If x has no claim for this block, fail.
-# If the height of this block less the height of the block that carries the claim is below 2N, fail.
+# If the height of this block less the height of the block that carries the claim is below N, fail.
 # The input is claimed for the claim's d.
 
 Then, over the whole transaction:
@@ -67,7 +67,7 @@ A transaction with no rescued input passes.
 
 === Parameters ===
 
-H, N and F are not proposed. The reference branch has N at 1440, so a spend waits 2880 blocks, and F at 1 DOGE as placeholders and sets H on regtest only.
+H, N and F are not proposed. The reference branch has N at 1440 and F at 1 DOGE as placeholders and sets H on regtest only.
 
 == Rationale ==
 
@@ -75,7 +75,9 @@ The tag indexes the claim and reveals nothing about the output, since it is a di
 
 The mac cannot be computed without x. Until x is published only its owner can make a claim that will be honoured, and a third party who sees t in the mempool and has a claim of their own mined first gains nothing, since that claim is passed over. An attacker who learns x from the spend can make claims that match, and they are later than the owner's.
 
-A claim counts only if it is at least N blocks below the height x is on chain at. x is public from the moment the transaction that carries it is broadcast, not from the block that confirms it. A miner who sees that transaction can claim x and mine the claim a block ahead of it, and a claim to a script of their own would leave the owner one valid spend for every other output at the address, which pays them, and it takes no quantum computer. With a bound of N the miner has to keep the transaction out of N blocks in a row. A wallet that has claimed waits 2N blocks before it broadcasts anything that carries x. An x on chain with no such claim is under no rule here, since no claim for it can be told from another.
+A claim counts only if it is below the height x is on chain at, and at least N blocks below the height of the first spend that gives x for an output locked to its hash. x is public from the moment that spend is broadcast, not from the block that confirms it. A miner who sees it can claim x and mine the claim a block ahead of it, and a claim to a script of their own would leave the owner one valid spend for every other output at the address, which pays them, and it takes no quantum computer. With a bound of N the miner has to keep the spend out of N blocks in a row.
+
+Only such a spend moves a claim made before it. x put on chain any other way, in an <code>OP_RETURN</code> or any other push, can be put there by anyone who has learnt x: from a spend a node refused because its claim was not yet N deep, or from a spend broadcast at N, by a block that replaces the tip. If that voided the claim, the output would be left to a signature alone, the first case with no reorganisation at all. A spend that gives x is valid from H only under a claim that is N deep, so nobody can put x on chain that way ahead of the owner. Before H, where no claim is needed, a wallet that has claimed waits N blocks before it broadcasts a spend that gives x. An x on chain with no claim that counts is under no rule here, since no claim for it can be told from another, and that includes an x someone else pushed before any claim was made.
 
 A key pushed anywhere in a scriptSig or an output script is on chain, whatever the template. A key pushed beside a redeem script that hashes it, as a wrapped key hash or an HTLC does, is otherwise public and unrecorded, and anyone could claim it first. A key is on chain in all three serializations at once because any one gives the others, and each hashes to a different address.
 
@@ -83,7 +85,7 @@ The claim binds a destination and not a transaction. It covers every output lock
 
 What a transaction withholds from a destination can only be fee, and it is at most F for each rescued input whatever the size of the transaction. It is also at most the value of the input, so dust paid to the address does not raise the allowance. The second total keeps what is withheld from one destination from being paid to another, and keeps it out of any other output.
 
-The depth is there for reorganisations. Without it a miner who sees the spend could mine an earlier block that carries a claim of their own. It is 2N and not N because the spend makes x public, and a claim does not count once x is on chain less than N blocks above it: with a spend allowed at N, a block that replaced the tip and pushed x in an <code>OP_RETURN</code> would void the claim and leave the output to a signature alone. At 2N they must replace more than N blocks, so N is chosen against what a merge-mined majority could reorganise and not against confirmation times.
+The depth is there for reorganisations. Without it a miner who sees the spend could mine an earlier block that carries a claim of their own. With it they must replace more than N blocks, so N is chosen against what a merge-mined majority could reorganise and not against confirmation times.
 
 Nothing limits the number of claims under one tag, since a limit would let an attacker fill it ahead of the owner. Filling it costs the attacker fees.
 
@@ -109,13 +111,13 @@ The transaction that carries a claim must not publish x. Paying its fee from the
 
 This is a soft fork: every block valid under it is valid without it. A node that does not enforce it accepts spends of hashed outputs with no claim, which enforcing nodes reject.
 
-From H a hashed output cannot be spent until 2N blocks after its claim. A wallet that does not make claims cannot spend a pay-to-script-hash output at all, and spends a pay-to-pubkey-hash output only once its key is on chain, which a push of the key in any output does and which leaves the output as it is today. Every wallet, exchange and service that spends pay-to-pubkey-hash or pay-to-script-hash outputs is affected, and a script whose spend does not end in a push of x, or whose outputs cannot be fixed in advance, cannot satisfy the rule as written.
+From H a hashed output cannot be spent until N blocks after its claim. A wallet that does not make claims cannot spend a pay-to-script-hash output at all, and spends a pay-to-pubkey-hash output only once its key is on chain, which a push of the key in any output does and which leaves the output as it is today. Every wallet, exchange and service that spends pay-to-pubkey-hash or pay-to-script-hash outputs is affected, and a script whose spend does not end in a push of x, or whose outputs cannot be fixed in advance, cannot satisfy the rule as written.
 
 == Reference implementation ==
 
-https://github.com/xanimo/dogecoin/tree/pqc-checksigpq at 2e554ad45d and the four commits after it, in <code>src/pqrescue.cpp</code> and <code>CheckPQRescue</code> in <code>src/validation.cpp</code>, with <code>doc/pq-rescue.md</code>. The rule is off unless <code>-pqrescueheight</code> sets a height, which only regtest permits, and <code>-pqrescuedepth</code> sets N there. Claims and what is on chain are indexed on regtest only.
+https://github.com/xanimo/dogecoin/tree/pqc-checksigpq at 2e554ad45d and the five commits after it, in <code>src/pqrescue.cpp</code> and <code>CheckPQRescue</code> in <code>src/validation.cpp</code>, with <code>doc/pq-rescue.md</code>. The rule is off unless <code>-pqrescueheight</code> sets a height, which only regtest permits, and <code>-pqrescuedepth</code> sets N there. Claims and what is on chain are indexed on regtest only.
 
-The functional test <code>pqrescue.py</code> covers a spend below the height, a spend with no claim, a claim that is too shallow, a spend to another destination, a reorganisation that removes a claim, a restart, an earlier claim on an abandoned branch and a reindex. <code>pqrescue-published.py</code> has a node that holds none of the keys claim, for itself, a reused address, the uncompressed form of its key, a key a coinbase paid, a key in a spent redeem script and that script, and each output is then spent to another address. A claim made before its key was on chain still holds there. Without the rule the first of those spends fails with <code>bad-txns-pqrescue-destination</code>. <code>pqrescue-unindexed.py</code> claims a key from the spend of a wrapped key hash and finds the claim passed over, and pins a 1-of-2 rebuilt from two published keys, whose first claim holds. <code>pqrescue-mempool-race.py</code> holds a spend off a miner for one block and for N, and the claim counts only for N. <code>pqrescue-reorg.py</code> has a miner replace the last 1, N and N + 1 blocks with the key in the first of them, and the claim stands for the first two. With the spend allowed at N it fails. <code>pqrescue-falcon.py</code> moves an output locked to Falcon-512 by a claim on a chain that does not accept Falcon-512, and a spend to another destination is refused.
+The functional test <code>pqrescue.py</code> covers a spend below the height, a spend with no claim, a claim that is too shallow, a spend to another destination, a reorganisation that removes a claim, a restart, an earlier claim on an abandoned branch and a reindex. <code>pqrescue-published.py</code> has a node that holds none of the keys claim, for itself, a reused address, the uncompressed form of its key, a key a coinbase paid, a key in a spent redeem script and that script, and each output is then spent to another address. A claim made before its key was on chain still holds there. Without the rule the first of those spends fails with <code>bad-txns-pqrescue-destination</code>. <code>pqrescue-unindexed.py</code> claims a key from the spend of a wrapped key hash and finds the claim passed over, and pins a 1-of-2 rebuilt from two published keys, whose first claim holds. <code>pqrescue-mempool-race.py</code> holds a spend off a miner for one block and for N, and the claim counts only for N. <code>pqrescue-reorg.py</code> has a miner replace the last 1, N - 2 and N - 1 blocks above a claim spent at N, with the key in the first of them, and the claim stands for all three. <code>pqrescue-leak.py</code> pushes the key from a spend refused as too early in the next block, and the output still pays only the claimed destination; with only the first push of x counted it is spent to anyone at that block. <code>pqrescue-falcon.py</code> moves an output locked to Falcon-512 by a claim on a chain that does not accept Falcon-512, and a spend to another destination is refused.
 
 That branch carries an earlier form of the opcode than dogecoin/dips#12 proposes. Its exemption reads the pay-to-script-hash form only. The bare output of dogecoin/dips#12 is not a hashed output, so the rule does not reach it.
 

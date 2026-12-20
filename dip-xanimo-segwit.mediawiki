@@ -21,7 +21,7 @@ The consensus-validation, script-interpreter, serialization, and weight machiner
 
 == Motivation ==
 
-SegWit provides transaction malleability fixes, a foundation for second-layer protocols (payment channels, which prior DIP drafts on CSV and channel primitives depend on), witness-discounted block capacity, and native bech32 addresses. Dogecoin already carries the dormant consensus code; the question is not whether the feature can be built but how it can be safely turned on given Dogecoin's merge-mining architecture.
+SegWit provides transaction malleability fixes, a foundation for second-layer protocols (payment channels, which prior DIP drafts on CSV and channel primitives depend on) and native bech32 addresses. Dogecoin already carries the dormant consensus code; the question is not whether the feature can be built but how it can be safely turned on given Dogecoin's merge-mining architecture.
 
 This proposal exists because the obvious path, "do what Bitcoin did, BIP9 versionbits on bit 1", is not available to Dogecoin without modification, and the reason is subtle enough that it deserves a written, reviewable explanation before any activation parameters are debated.
 
@@ -175,7 +175,7 @@ Independent of the activation mechanism chosen, the deployed feature is SegWit a
 * Deployment parameters. <code>consensus.vDeployments[DEPLOYMENT_SEGWIT]</code>: bit 1 is retained for compatibility with the inherited code, but its meaning depends on the option chosen (Option A makes the bit irrelevant; Options B/C give it signaling semantics). Start time, timeout/height, and threshold are deliberately left unspecified in this draft pending the option decision.
 * Network HRPs (BIP173). <code>doge</code> (mainnet), <code>tdge</code> (testnet), <code>dcrt</code> (regtest). Already implemented.
 * Witness commitment and script rules are byte-for-byte the inherited Bitcoin behavior; this DIP does not modify them.
-* Weight is not settled here. The inherited <code>MAX_BLOCK_WEIGHT</code> of 4,000,000 with <code>WITNESS_SCALE_FACTOR</code> 4 lets a block carry about 4 MB where the base block carries 1 MB. The MWEB draft records vbyte == byte as the closest thing to consensus in #2264, which is a different rule, and the two drafts have to state the same one before either activates.
+* Weight. A witness byte weighs what any other byte does. <code>WITNESS_SCALE_FACTOR</code> is 1, <code>MAX_BLOCK_WEIGHT</code> is 1,000,000 and <code>MAX_BLOCK_SIGOPS_COST</code> is 20,000, so a block serialized with its witnesses is at most 1,000,000 bytes, a virtual byte is a byte and the signature operation limit is the one in force today. This is the vbyte == byte of #2264, and it is what the MWEB draft and dogecoin/dips#12 state. The inherited code has 4, 4,000,000 and 80,000. https://github.com/xanimo/dogecoin/tree/fix/segwit-no-discount at 8e738c7a8b changes them on <code>feat/activation-ladder-flags</code>, where <code>test_dogecoin</code> is 273 cases with no errors and the 71 functional tests pass. The MWEB and post-quantum reference branches still carry the inherited values.
 * AuxPoW interaction. The chosen option must specify exactly how signaling (if any) coexists with <code>nAuxpowChainId</code> bit-packing, and must not weaken the strict chain-ID check in PoW validation.
 
 == Backwards compatibility ==
@@ -218,10 +218,10 @@ Current network baseline (2026-11-13 unless noted):
 
 Three conclusions follow.
 
-* Capacity is not the motivation. Dogecoin blocks run at well under 1% of the 1 MB limit, and five months of growth in transaction count did not change that. SegWit's effective capacity increase (<code>MAX_BLOCK_WEIGHT = 4,000,000</code>, <code>WITNESS_SCALE_FACTOR = 4</code>) is therefore irrelevant to present demand, since there is no congestion to relieve. The case for SegWit on Dogecoin rests entirely on (a) the transaction-malleability fix and (b) enabling second-layer protocols, not on throughput. This should be stated plainly so the proposal is not mis-argued as a scaling change.
-* The fixed-subsidy concern is small in practice. Because fees are ~0.063% of the 10,000 DOGE block reward, the interaction between larger blocks and the no-halving subsidy is economically negligible today: miner revenue is overwhelmingly subsidy, not fees, so witness-discounted capacity does not meaningfully shift mining economics in the current regime. The longer-term question, what happens to fee pressure if and when second-layer usage grows, remains open but is not a near-term blocker.
-* Witness data is a quarter of the price of other data. At the 0.01 DOGE per 1000 bytes that a default miner requires, a block of 1,000,000 virtual bytes costs 10 DOGE in fees, so 14,400 DOGE a day, about 943 USD at the price above, buys about 5.7 GB of witness data a day, roughly 2.1 TB a year, where the same amount buys 1.44 GB a day without SegWit. This is arithmetic from the constants and has not been run. Node cost under the inherited weight is set by what someone is willing to pay to fill blocks, not by adoption.
-* Node-operator cost is modest but real. Witness data adds storage and bandwidth per block. Against a ~62 GB chain and ~8 KB average blocks, the marginal cost of witness data at current usage is small. It is bounded by the weight limit and the fee floor, as the item above works out, and not by how many wallets use SegWit.
+* Capacity is not the motivation and this draft adds none. Dogecoin blocks run at well under 1% of the 1 MB limit, and five months of growth in transaction count did not change that, so there is no congestion to relieve. The case for SegWit on Dogecoin rests on (a) the transaction-malleability fix and (b) enabling second-layer protocols, not on throughput.
+* The fixed-subsidy concern does not arise. Fees are ~0.063% of the 10,000 DOGE block reward and the block is no larger than it is today, so SegWit changes nothing in mining economics. What happens to fee pressure if second-layer usage grows remains open and is not a near-term blocker.
+* Under the inherited weight, witness data would be a quarter of the price of other data. At the 0.01 DOGE per 1000 bytes that a default miner requires, a block of 1,000,000 virtual bytes costs 10 DOGE in fees, so 14,400 DOGE a day, about 943 USD at the price above, would buy about 5.7 GB of witness data a day, roughly 2.1 TB a year, where the same amount buys 1.44 GB a day today. This is arithmetic from the constants and has not been run. It is the reason the discount is not taken.
+* Node-operator cost is bounded as it is today. A block with its witnesses is at most 1,000,000 bytes, so against a ~62 GB chain and ~8 KB average blocks the most a day of full blocks adds is the 1.44 GB it adds now.
 
 Open items requiring stakeholder input (not resolvable from on-chain data):
 
@@ -248,7 +248,6 @@ A companion technical note on the AuxPoW/versionbits collision and the option an
 # Which activation option (A / B / C / D), with explicit rationale on the merge-mining interaction? If D, what start height and threshold, and is the monotonic base-version ladder an acceptable constraint against the breadth of native versionbits?
 # If a signaling-based option (B/C): how does signaling coexist with <code>nAuxpowChainId</code> bit-packing, and what are the threshold / window / timeout?
 # If Option A: what activation height/MTP and lead time, and what is the ecosystem-coordination plan with no abort path?
-# Economic review of increased block weight against the fixed 10,000 DOGE subsidy and the resulting fee market.
 # Reconciliation of the <code>nExpectedVersion</code> / <code>WarningBitsConditionChecker</code> path (<code>validation.cpp</code>) with whatever signaling scheme is chosen, to avoid spurious unknown-versionbit warnings.
 # Migration plan for SPV wallets, explorers, and exchanges that parse <code>nVersion</code>.
 

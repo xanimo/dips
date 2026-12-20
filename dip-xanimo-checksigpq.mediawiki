@@ -119,6 +119,28 @@ A spend of a commitment that is not accepted is not relayed (<code>SCRIPT_VERIFY
 
 The script above is a standard scriptPubKey once the opcode is enforced, and for Falcon-512 and SHRINCS only where each is accepted, since before then anyone can spend the output. An input that spends it, or a P2SH input whose scriptSig is push only and ends in exactly that script, may have a scriptSig of up to 8100 bytes where other inputs may be 1650.
 
+=== Activation ===
+
+The rule is activated by blocks that set flag <code>0x40</code> in the base version, which is the block version with the AuxPoW flag and the chain ID removed. The flag is tested alone, so no other value of the base version counts for it or against it, and it is set on a block of base version 4. The rule has its own start height, expiry height and state, and it does not need SegWit, MWEB or any other deployment to be merged, signalled or active.
+
+<pre>
+  start height   nCheckSigPQStartHeight    100 regtest, not proposed for mainnet or testnet
+  expiry height  nCheckSigPQExpiryHeight   2000 regtest, proposed 1,576,800 above the start height
+  window         nMajorityWindow           2000 mainnet, 1000 testnet and regtest
+  threshold      nDeploymentThreshold      1900 mainnet, 750 testnet and regtest
+  lock-in        nCheckSigPQLockIn         100 regtest, proposed 129600 mainnet and 20000 testnet
+</pre>
+
+The window and the threshold are the ones the chain already has. For a block at height h the count is the number of blocks, among the window that ends at h - 1, that are at or above the start height and set the flag. Blocks below the start height are not counted, so the threshold cannot be met before the start height plus the threshold.
+
+The threshold is met at height h when the count is at least the threshold and h is below the expiry height. That state is latched: it belongs to the branch, it is inherited by every descendant whatever they signal, and a node recomputes it from the block index after a restart. The opcode is enforced from height h + lock-in, whether or not that is past the expiry height. A rule that has not met the threshold below the expiry height no longer can.
+
+Outside regtest the lock-in period MUST be at least one window, and a node configured with less does not start.
+
+A created block sets the flag from the start height, and stops at the expiry height if the threshold has not been met. Once it has been met the flag is kept in every later block. <code>-signalchecksigpq=0</code> turns signalling off.
+
+This is the count dogecoin/dips#13 gives a deployment that signals with a flag, and that document reserves <code>0x40</code> for this one. It is specified here in full so that this document can be merged and activated without that one.
+
 == Rationale ==
 
 The commitment is a hash so that the public key stays off the chain until the output is spent, and it carries the algorithm so that the algorithm is part of the script the signature covers.
@@ -187,7 +209,7 @@ Before the rule is enforced the opcode is <code>OP_NOP9</code>, and a block can 
 
 == After activation ==
 
-Until the threshold is met the rule is withdrawn by not signalling for it, and dogecoin/dips#13 sets a height after which it cannot lock in.
+Until the threshold is met the rule is withdrawn by not signalling for it, and past the expiry height it cannot lock in.
 
 After activation the rule cannot be withdrawn by a soft fork. A node that stopped enforcing the opcode would accept a spend of any of these outputs without a signature, so the outputs that exist then are honoured for as long as the chain is.
 
@@ -230,7 +252,7 @@ Four things are checked other than by running inputs, and <code>checks/REPORT.md
 
 == What this document does not yet specify ==
 
-Activation. This document specifies the opcode alone and cannot activate without dogecoin/dips#13, which is itself a draft. The branches enforce from a configured height or by signalling with flag 0x40 in the base version. dogecoin/dips#13 reserves that flag and specifies the count, the lock-in period, the expiry height and what created blocks signal, and <code>pqc-opcode-bip341-expiry</code> implements them for this opcode. Only regtest configures any of these. dogecoin/dips#13 proposes the lock-in period and the start and expiry heights, and no branch configures them. A created block signals by default from the start height, and <code>-signalchecksigpq=0</code> turns that off.
+The start height on mainnet and testnet. The activation section proposes the lock-in period and the distance from the start height to the expiry height, and no branch configures any of them outside regtest.
 
 Addresses, key derivation and wallet storage. They are specified in <code>dip-xanimo-pqwallet.mediawiki</code> at https://github.com/dogecoin/dips/pull/15, which requires this document.
 

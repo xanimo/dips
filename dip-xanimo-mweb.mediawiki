@@ -117,7 +117,7 @@ Previous developer consensus, restated in January 2024, is to do any soft fork s
 
 === Block weight ===
 
-SegWit as copied carries a 4x weight increase. #3911 frames the choice as three options: ship Bitcoin-style activation and take the increase, remove the witness space extension and close that path permanently, or reserve the space without activating it. Closest to consensus in #2264 has been vbyte == byte.
+SegWit as copied carries a 4x weight increase. #3911 frames the choice as three options: ship Bitcoin-style activation and take the increase, remove the witness space extension and close that path permanently, or reserve the space without activating it. Closest to consensus in #2264 has been vbyte == byte. The SegWit draft takes that: <code>WITNESS_SCALE_FACTOR</code> is 1 and <code>MAX_BLOCK_WEIGHT</code> is 1,000,000, so a block with its witnesses is at most 1,000,000 bytes. https://github.com/xanimo/dogecoin/tree/fix/segwit-no-discount at 8e738c7a8b has it, and the reference branch of this draft still carries the inherited 4 and 4,000,000.
 
 MWEB adds its own accounting on top, which in the port does not yet stand apart from the canonical block. <code>CheckBlock</code> serializes the block with its extension block and holds the result to 1 MB, so extension data and canonical transactions share one megabyte and the 200000 weight of <code>mw::MAX_BLOCK_WEIGHT</code> cannot be reached. Litecoin leaves the extension block out of that measurement. Which limit holds is a decision below. This draft assumes vbyte == byte on the canonical side and proposes no block size increase. If the SegWit DIP picks differently, the MWEB weight accounting has to be restated against whatever it picks, so the two cannot be specified independently.
 

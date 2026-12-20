@@ -85,7 +85,7 @@ The claim binds a destination and not a transaction. It covers every output lock
 
 What a transaction withholds from a destination can only be fee, and it is at most F for each rescued input whatever the size of the transaction. It is also at most the value of the input, so dust paid to the address does not raise the allowance. The second total keeps what is withheld from one destination from being paid to another, and keeps it out of any other output.
 
-The depth is there for reorganisations. Without it a miner who sees the spend could mine an earlier block that carries a claim of their own. With it they must replace more than N blocks, so N is chosen against what a merge-mined majority could reorganise and not against confirmation times.
+The depth is there for reorganisations. Without it a miner who sees the spend could mine an earlier block that carries a claim of their own. With it they must replace the claim's block and the N - 1 above it, so N is chosen against what a merge-mined majority could reorganise and not against confirmation times.
 
 Nothing limits the number of claims under one tag, since a limit would let an attacker fill it ahead of the owner. Filling it costs the attacker fees.
 

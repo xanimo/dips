@@ -217,7 +217,7 @@ Three things can change by soft fork afterwards. An algorithm byte can be define
 
 A weakened algorithm does not expose an output at rest. The output carries a hash of the key, and the key is first published in the spend. The outputs at risk are those whose key an earlier spend has published and those being spent, between broadcast and confirmation. A key that is used for one output is not public while it holds funds.
 
-<code>pqc-checksigpq</code> at b3e31d705a has a rule of the third kind for P2SH outputs: a spend needs an earlier, buried claim that commits to the redeem script and to a destination, and it can pay that destination only. Its test <code>pqrescue-falcon.py</code> moves an output locked to Falcon-512 this way on a chain that does not accept Falcon-512, and a spend to another destination is refused. The rule is on regtest only, does not cover the bare form, and is not proposed here.
+<code>pqc-checksigpq</code> at 0b40d15377 has a rule of the third kind for P2SH outputs: a spend needs an earlier, buried claim that commits to the redeem script and to a destination, and it can pay that destination only. Its test <code>pqrescue-falcon.py</code> moves an output locked to Falcon-512 this way on a chain that does not accept Falcon-512, and a spend to another destination is refused. The rule is on regtest only, does not cover the bare form, and is not proposed here.
 
 == Reference implementation ==
 

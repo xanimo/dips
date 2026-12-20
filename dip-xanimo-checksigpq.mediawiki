@@ -47,12 +47,18 @@ No item is removed from the stack.
 === Algorithms ===
 
 <pre>
-byte  algorithm            public key  signature    sigops  accepted
-0x01  Falcon-512           897         666          1       regtest only
-0x02  SLH-DSA-SHA2-128s    32          7856         20      yes
-0x03  ML-DSA-44            1312        2420         3       yes
-0x04  SHRINCS              48          548 to 5777  16      regtest only
-0x05  ML-DSA-87            2592        4627         8       yes
+byte  algorithm            public key  signature    sigops
+0x02  SLH-DSA-SHA2-128s    32          7856         20
+0x03  ML-DSA-44            1312        2420         3
+0x05  ML-DSA-87            2592        4627         8
+</pre>
+
+Two bytes are reserved. Each is accepted on regtest only, and elsewhere it is not an accepted algorithm:
+
+<pre>
+byte  algorithm            public key  signature    sigops  reserved until
+0x01  Falcon-512           897         666          1       FIPS 206 is published
+0x04  SHRINCS              48          548 to 5777  16      draft BIP 363 is final
 </pre>
 
 ML-DSA-44 and ML-DSA-87 are FIPS 204 and SLH-DSA-SHA2-128s is FIPS 205, each in its pure (not pre-hashed) form. They are verified with the context string <code>dogecoin-checksigpq-v1</code>, which is 22 ASCII bytes, and the 32-byte digest as the message.
@@ -193,6 +199,10 @@ A weakened algorithm does not expose an output at rest. The output carries a has
 
 == Reference implementation ==
 
+The reference implementation is https://github.com/xanimo/dogecoin/tree/pqc-opcode-bip341-initpq-when-run at 131cc0f9f1, which is <code>pqc-opcode-bip341-expiry</code> with witness scripts counted, no weight for a push that names no algorithm and SHRINCS as draft BIP 363, weighed at 16.
+
+The branches before it are its history and are named below where a measurement was made on one of them:
+
 <pre>
 https://github.com/xanimo/dogecoin/tree/pqc-opcode-bip341                   d005db065d   PQClean verifiers, P2SH form, not proposed
 https://github.com/xanimo/dogecoin/tree/pqc-opcode                          e3e8517150   the BIP143 digest, not proposed
@@ -202,7 +212,6 @@ https://github.com/xanimo/dogecoin/tree/pqc-opcode-bip341-strict            8f24
 https://github.com/xanimo/dogecoin/tree/pqc-opcode-bip341-mldsa87           9b69403389   the same, with ML-DSA-87
 https://github.com/xanimo/dogecoin/tree/pqc-opcode-bip341-expiry            e2d961b142   the same, with activation by flag 0x40 as in dogecoin/dips#13
 https://github.com/xanimo/dogecoin/tree/pqc-opcode-bip341-hybrid            6704686f97   the same, with the optional ECDSA check and the low S rule, not proposed
-https://github.com/xanimo/dogecoin/tree/pqc-opcode-bip341-initpq-when-run   131cc0f9f1   pqc-opcode-bip341-expiry with witness scripts counted and no weight for a push that names no algorithm and SHRINCS as draft BIP 363, weighed at 16
 </pre>
 
 The verifiers proposed are the ones written for this tree, from <code>pqc-opcode-bip341-inhouse</code> on. They have had no audit and no review from outside the project. The first three branches use PQClean's, with SLH-DSA patched from the round 3 SPHINCS+ code to FIPS 205, and are not proposed since PQClean is archived and not maintained. Falcon-512 is checked against the round 3 submission's known-answer tests and the other two against the NIST ACVP vectors. <code>pqc-opcode-bip341-inhouse</code> replaces all three with code written for this tree and removes PQClean. Its verdicts on altered ML-DSA-44 and Falcon-512 signatures, keys and messages were recorded while each equalled PQClean's. It also takes the commitment byte 0x04, for SHRINCS on regtest. Only <code>pqc-opcode-bip341-strict</code> enforces the scriptSig rule and the separator rule, in the cases <code>scriptsig_is_fixed</code> and <code>codeseparator</code>. Only <code>pqc-opcode-bip341-mldsa87</code> takes ML-DSA-87, which it checks against the NIST ACVP vectors as it does ML-DSA-44.
@@ -221,7 +230,7 @@ Four things are checked other than by running inputs, and <code>checks/REPORT.md
 
 == What this document does not yet specify ==
 
-Activation. The branches enforce from a configured height or by signalling with flag 0x40 in the base version. dogecoin/dips#13 reserves that flag and specifies the count, the lock-in period, the expiry height and what created blocks signal, and <code>pqc-opcode-bip341-expiry</code> implements them for this opcode. Only regtest configures any of these. dogecoin/dips#13 proposes the lock-in period and the start and expiry heights, and no branch configures them. A created block signals by default from the start height, and <code>-signalchecksigpq=0</code> turns that off.
+Activation. This document specifies the opcode alone and cannot activate without dogecoin/dips#13, which is itself a draft. The branches enforce from a configured height or by signalling with flag 0x40 in the base version. dogecoin/dips#13 reserves that flag and specifies the count, the lock-in period, the expiry height and what created blocks signal, and <code>pqc-opcode-bip341-expiry</code> implements them for this opcode. Only regtest configures any of these. dogecoin/dips#13 proposes the lock-in period and the start and expiry heights, and no branch configures them. A created block signals by default from the start height, and <code>-signalchecksigpq=0</code> turns that off.
 
 Addresses, key derivation and wallet storage. They are specified in <code>dip-xanimo-pqwallet.mediawiki</code> at https://github.com/dogecoin/dips/pull/15, which requires this document.
 

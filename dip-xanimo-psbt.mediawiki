@@ -150,10 +150,22 @@ unmodified BIP174 magic (<code>0x70736274ff</code>):
 * Dogecoin Core on branch <code>1.15.0-dev-bip174-psbt</code>, with the two commits after a40795d8f1 that enforce the input rules above (<code>psbt-index.py</code>, <code>psbt-legacy-utxo.py</code>). Imports the
   upstream BIP174 PSBT structures and the refactored signing API into
   <code>src/script/sign.{h,cpp}</code> and <code>src/rpc/rawtransaction.cpp</code>,
-  with <code>src/wallet/test/psbt_wallet_tests.cpp</code> and the
-  <code>qa/rpc-tests/rpc_psbt.py</code> functional suite. The magic constant is
+  with <code>src/wallet/test/psbt_wallet_tests.cpp</code>. The magic constant is
   <code>PSBT_MAGIC_BYTES[5] = {'p','s','b','t',0xff}</code> and the committed test
-  vectors are byte-identical to Bitcoin's BIP174 vectors.
+  vectors are byte-identical to Bitcoin's BIP174 vectors. Two further commits
+  follow those: <code>psbt-bip174-vectors.py</code> runs the vectors, and of the
+  roles the branch can be given a vector for, it refuses the five invalid ones,
+  decodes the five valid ones, and gives the signer, combiner, finalizer and
+  extractor results byte for byte. The creator vector pays bech32 addresses,
+  which the branch cannot encode, and is not run.
+  <code>qa/rpc-tests/rpc_psbt.py</code>, which this list used to name as the
+  functional suite, is Bitcoin Core's test unchanged: it is not in the test
+  list and stops at an RPC the branch does not have, so until that commit
+  nothing ran the vectors. The other fixes a script type read before it was
+  set, found by fuzzing the reader and the RPCs under the sanitisers:
+  <code>decodepsbt</code> failed on any PSBT that carried a witness program of a
+  version or size the node has no type for
+  (<code>psbt-witness-program.py</code>).
 * libdogecoin on branch <code>0.1.5-dev-psbt</code>. BIP174 compliance
   review, multisig finalization, valgrind-clean test coverage, and a documented
   pre-existing wallet reorg-leak fix.

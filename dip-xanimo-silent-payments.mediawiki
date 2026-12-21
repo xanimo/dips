@@ -239,7 +239,7 @@ The tweak service answers for the block it names. An <code>sptweaks</code> messa
 
 The numbers are of the rule as specified. This is met. The corpus harness has been re-run with compressed keys only and every figure above is from that run, the filter false positive rate has been measured against mainnet filters, the index has been rebuilt over the whole chain in its final layout, and the <code>getsptweaks</code> round trip has been run against mainnet at the largest range a request may name.
 
-The links are the code. Met. The links name 83fa447329, which implements the rule this text states, and the standalone branch that predated the rule is no longer linked.
+The links are the code. Met. The links name 48f9d18263, which implements the rule this text states, and the standalone branch that predated the rule is no longer linked.
 
 Four more before the implementation is put forward for a release.
 
@@ -269,7 +269,7 @@ What service bit and message names the tweak service should use. The implementat
 
 [https://github.com/bitcoin/bips/blob/master/bip-0352.mediawiki BIP352], the Bitcoin silent payments specification this derives from.
 
-[https://github.com/xanimo/dogecoin/blob/83fa4473291e8acbf6cc669c434e137a8c59451b/contrib/bip352/undo_corpus.py undo_corpus.py]
+[https://github.com/xanimo/dogecoin/blob/48f9d182634feb0f96f8da0b56a7958b112b27b4/contrib/bip352/undo_corpus.py undo_corpus.py]
 in the reference branch, which produced the numbers above and can be re-run against any node with the blk and rev files present.
 
 The links above point at commits rather than branch tips, so they keep resolving to the code the measurements were taken against after the branches move or go away.

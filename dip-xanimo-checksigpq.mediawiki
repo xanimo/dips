@@ -199,6 +199,8 @@ hash type  digest
 
 Outpoint hashes are shown as transaction ids and serialise byte-reversed. The reference branch pins these six values in <code>digest_vectors</code>, and a separate implementation written from the list above produces the same six.
 
+Whole spends are in [[dip-xanimo-checksigpq/spends.json]], which is 41 serialised transactions, each with the outputs it spends and what input 0 gives. Each row is a label, <code>FALCON</code> where Falcon-512 is accepted, the spent outputs as amount and script, the transaction, and the result. Sixteen are accepted: a bare and a pay-to-script-hash spend for each of ML-DSA-44, ML-DSA-87, SLH-DSA and Falcon-512, the five other hash types, a Falcon-512 spend with a changed signature where Falcon-512 is not accepted, and two commitments that name no algorithm. Twenty-five are refused, and they cover the order of the items, the empty context string, a changed amount, output and sequence, the scriptSig rules, an executed <code>OP_CODESEPARATOR</code> and an empty commitment. The reference branch runs them in <code>spend_vectors</code>. The signatures were made by the reference branch's signers and no second implementation has verified them. SHRINCS spends are in the branch's <code>shrincs_spend.json</code>.
+
 A one-input, one-output spend of the bare form measures 1662 bytes for Falcon-512, 3844 for ML-DSA-44, 7349 for ML-DSA-87 and 8023 for SLH-DSA. The P2SH form measures 1702, 3886, 7394 and 8069, with scriptSigs of 1615, 3799, 7307 and 7982.
 
 == Backwards compatibility ==
@@ -221,7 +223,7 @@ A weakened algorithm does not expose an output at rest. The output carries a has
 
 == Reference implementation ==
 
-The reference implementation is https://github.com/xanimo/dogecoin/tree/pqc-opcode-bip341-initpq-when-run at 5477688e0f, which is <code>pqc-opcode-bip341-expiry</code> with witness scripts counted, no weight for a push that names no algorithm, SHRINCS as draft BIP 363, weighed at 16, a running count for the activation state and no witness discount, so that block weight is block size.
+The reference implementation is https://github.com/xanimo/dogecoin/tree/pqc-opcode-bip341-initpq-when-run at c42cd3720f, which is 5477688e0f with the spend vectors above as a test. 5477688e0f is <code>pqc-opcode-bip341-expiry</code> with witness scripts counted, no weight for a push that names no algorithm, SHRINCS as draft BIP 363, weighed at 16, a running count for the activation state and no witness discount, so that block weight is block size.
 
 The branches before it are its history and are named below where a measurement was made on one of them:
 

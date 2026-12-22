@@ -11,13 +11,13 @@
   Requires: BIP141, BIP143, BIP144, BIP147, BIP173
 </pre>
 
-Draft for discussion. This document frames the problem and presents the candidate activation mechanisms. Options A, B and C were written before a fourth was built; that fourth, the base-version supermajority latch, is implemented and tested and is the one this draft now recommends. The other three are retained because the discussion refers to them by letter and because the tradeoffs that ruled them out are the argument for the fourth. Nothing here should be read as a settled decision.
+Draft for discussion. This document proposes one activation mechanism for SegWit, the base-version supermajority latch, which is Option D below and is implemented and tested on regtest. Options A, B and C were written before it was built and are retained because the discussion refers to them by letter and because the tradeoffs that ruled them out are the argument for the fourth. The threshold, the window, the lock-in period and the expiry height are those dogecoin/dips#13 proposes. The start height is not chosen.
 
 == Abstract ==
 
 This DIP proposes adding Segregated Witness (SegWit) to Dogecoin by deriving from BIP141 (segwit), BIP143 (signature verification), BIP144 (peer services), BIP147 (NULLDUMMY), and BIP173 (bech32 addresses), with the Dogecoin-specific modifications required to make activation possible on a chain whose block <code>nVersion</code> field is already used by AuxPoW.
 
-The consensus-validation, script-interpreter, serialization, and weight machinery for SegWit are already present in Dogecoin Core, inherited from Bitcoin Core, but have never been activated. The bech32/witness address layer and <code>getnewaddress</code> wallet support are not inherited; they are implemented in the branches cited below and verified on regtest. The single unresolved blocker is activation signaling: the AuxPoW chain ID occupies the same high bits of <code>nVersion</code> that BIP9 versionbits requires, so standard BIP9 miner signaling cannot work as-is. This DIP documents that collision and presents four candidate activation mechanisms. The fourth, a base-version supermajority latch that keeps signalling inside <code>nVersion</code> but reads only the low base-version byte, sidesteps the collision without new signalling machinery and is implemented and tested on regtest; it is the recommended resolution.
+The consensus-validation, script-interpreter, serialization, and weight machinery for SegWit are already present in Dogecoin Core, inherited from Bitcoin Core, but have never been activated. The bech32/witness address layer and <code>getnewaddress</code> wallet support are not inherited; they are implemented in the branches cited below and verified on regtest. The single unresolved blocker is activation signaling: the AuxPoW chain ID occupies the same high bits of <code>nVersion</code> that BIP9 versionbits requires, so standard BIP9 miner signaling cannot work as-is. This DIP documents that collision and four ways round it, and proposes the fourth: a base-version supermajority latch that keeps signalling inside <code>nVersion</code> but reads only the low base-version byte, sidesteps the collision without new signalling machinery and is implemented and tested on regtest.
 
 == Motivation ==
 
@@ -108,9 +108,9 @@ The address/wallet layer has been verified on regtest: all three address types p
 
 The witness outputs are not spendable before activation, and this is the point rather than a defect. The wallet signs such an input to completion, but the node refuses the transaction with <code>no-witness-yet</code> because <code>IsWitnessEnabled</code> is false, while a legacy output from the same batch spends normally. So the address layer is inert with respect to consensus and can ship ahead of the activation decision; what it cannot do is move funds out of a witness output until SegWit is on. <code>wallet-address-types.py</code> pins both halves of that.
 
-== Activation options (presented neutrally) ==
+== Activation options ==
 
-Each option resolves the <code>nVersion</code> collision differently. They differ materially in risk, in ecosystem-coordination cost, and in how much new, unaudited code they introduce. Options A, B and C are presented as written; Option D is the one this draft recommends, and the parameters it needs are still open.
+Each option resolves the <code>nVersion</code> collision differently. They differ materially in risk, in ecosystem-coordination cost, and in how much new, unaudited code they introduce. Options A, B and C are presented as written. Option D is the one this draft proposes.
 
 === Option A: height / flag-day activation (BIP8-style or pure height) ===
 
@@ -149,7 +149,7 @@ Disadvantages / open questions
 * Requires its own prior consensus change (the always-AuxPoW fork), which itself needs an activation method, a chicken-and-egg problem that pushes the signaling question up one level rather than answering it.
 * Multi-stage program, not a single deployment; the longest path to shipped SegWit.
 
-=== Option D: base-version supermajority latch (recommended) ===
+=== Option D: base-version supermajority latch (proposed) ===
 
 Keep signalling inside <code>nVersion</code>, but read only the low base-version byte, so the chain-ID bits are never inspected. Dogecoin already activates BIP34/65/66 this way, via <code>IsSuperMajority()</code> over <code>GetBaseVersion() = nVersion % VERSION_AUXPOW</code> (bits 0 to 7). That path never touches bits 16 to 31, so the chain-ID encoding, <code>SetBaseVersion</code>, <code>CheckAuxPowProofOfWork</code> and the merge-mining commitment are all untouched.
 
@@ -161,29 +161,29 @@ Advantages
 * The signal stays in-header in the base-version byte, so it does not depend on Litecoin pool operators interpreting a parent-coinbase convention.
 * Defers Option C's hard fork until the breadth of native versionbits is actually required.
 
-Disadvantages / open questions
+Disadvantages
 * The base-version byte is 8 bits and the ladder is monotonic, so it serves a handful of sequenced soft forks but not the 29 independent, unordered bits of native versionbits. When that breadth is needed, Option C remains the answer.
 * Ordering is a constraint rather than a feature if two soft forks ever need to activate independently.
 * Old-version blocks stay valid after the latch, so the guarantee is weaker than a rejection-based threshold. Restoring <code>nMajorityRejectBlockOutdated</code> behaviour means rewiring the rejection path, which is not implemented.
 
-Implemented and tested on regtest. <code>qa/rpc-tests/segwit-version5-activation.py</code> exercises all four activation points: inactive below the start height, inactive below the threshold, active on the supermajority, and still active after signalling stops. The predicate is in <code>validation.cpp</code> (<code>IsWitnessEnabled</code> to <code>IsSegwitLatched</code> to <code>IsSuperMajority</code> over <code>GetBaseVersion()</code>), with parameters in <code>consensus/params.h</code> and latch fields on <code>CBlockIndex</code> in <code>chain.h</code>. A companion DIP covers the mechanism itself and the longer-term AuxPoW v2 epoch, where it is written up as resolution A and resolution B respectively; resolution B there is Option C here.
+Implemented and tested on regtest. <code>qa/rpc-tests/segwit-version5-activation.py</code> exercises all four activation points: inactive below the start height, inactive below the threshold, active on the supermajority, and still active after signalling stops. The node reports the deployment: <code>getblockchaininfo</code> lists it in <code>softforks</code> with a status of <code>disabled</code>, <code>defined</code>, <code>started</code>, <code>locked_in</code>, <code>active</code> or <code>failed</code>, its start and expiry heights and the signalling version, and once the rules are enforced <code>getblocktemplate</code> names it in <code>rules</code>, as <code>!segwit</code> for a client that asked for the rule and so may be given witness transactions, and as <code>segwit</code> for one that did not. The test asserts the status at each stage and the rule for both kinds of client; the <code>failed</code> status has no test. The predicate is in <code>validation.cpp</code> (<code>IsWitnessEnabled</code> to <code>IsSegwitLatched</code> to <code>IsSuperMajority</code> over <code>GetBaseVersion()</code>), with parameters in <code>consensus/params.h</code> and latch fields on <code>CBlockIndex</code> in <code>chain.h</code>. A companion DIP covers the mechanism itself and the longer-term AuxPoW v2 epoch, where it is written up as resolution A and resolution B respectively; resolution B there is Option C here.
 
 == Specification (common to all options) ==
 
 Independent of the activation mechanism chosen, the deployed feature is SegWit as defined by the required BIPs, with these Dogecoin specifics:
 
-* Deployment parameters. <code>consensus.vDeployments[DEPLOYMENT_SEGWIT]</code>: bit 1 is retained for compatibility with the inherited code, but its meaning depends on the option chosen (Option A makes the bit irrelevant; Options B/C give it signaling semantics). Start time, timeout/height, and threshold are not specified in this draft. For Option D, dogecoin/dips#13 proposes the threshold, the lock-in period and the expiry height, and leaves the start height open.
+* Deployment parameters. SegWit is signalled by base version 5 and is configured by <code>nSegwitStartHeight</code>, <code>nSegwitExpiryHeight</code> and <code>nSegwitEnforceVersion</code>. The threshold is 1900 of the last 2000 blocks on mainnet and 750 of 1000 on testnet, and the rules apply a lock-in period after the block that meets it, for which dogecoin/dips#13 proposes 129600 blocks on mainnet and 20000 on testnet together with an expiry height. The start height is not specified in this draft. <code>consensus.vDeployments[DEPLOYMENT_SEGWIT]</code> and its bit 1 are inherited and nothing reads them for activation.
 * Network HRPs (BIP173). <code>doge</code> (mainnet), <code>tdge</code> (testnet), <code>dcrt</code> (regtest). Already implemented.
 * Witness commitment and script rules are byte-for-byte the inherited Bitcoin behavior; this DIP does not modify them.
-* Weight. A witness byte weighs what any other byte does. <code>WITNESS_SCALE_FACTOR</code> is 1, <code>MAX_BLOCK_WEIGHT</code> is 1,000,000 and <code>MAX_BLOCK_SIGOPS_COST</code> is 20,000, so a block serialized with its witnesses is at most 1,000,000 bytes, a virtual byte is a byte and the signature operation limit is the one in force today. This is the vbyte == byte of #2264, and it is what the MWEB draft and dogecoin/dips#12 state. The inherited code has 4, 4,000,000 and 80,000. https://github.com/xanimo/dogecoin/tree/fix/segwit-no-discount at e7b7e53b80 changes them on <code>feat/activation-ladder-flags</code>, where <code>test_dogecoin</code> is 273 cases with no errors and the 71 functional tests pass. The branch is at 087d81a8df, which adds a running count for the latch, and there the 273 cases, the four ladder tests, <code>bumpfee.py</code>, <code>getblock.py</code> and <code>getblockstats.py</code> pass. Bitcoin Core's <code>p2p-segwit.py</code> and <code>segwit.py</code> are not among them. Both are disabled in the test list, as they are on <code>1.14-maint</code>, and both fail on the branch: the first builds blocks that signal with version bits, which this chain cannot use, and the second spends from the first coin of at least 50 it finds and pays 49.999 of it, which on regtest leaves most of a block reward as fee. The first is the test of what a block is held to for its witnesses, the commitment, a witness before activation and weight at the limit, and until it is ported to the ladder those rules have no functional test on the branch. The MWEB reference branch has the same change at 8ddaf1c51c and counts the extension block toward weight from 7176fcd6d6, and the post-quantum one has it at 5477688e0f. Each carries the commit of dogecoin/dogecoin#4122 beneath it, since without the discount a replacement one byte longer than its original pays a lower rate and <code>bumpfee.py</code> then fails, which it did in 2 of 11 CI jobs and in 1 of 5 runs here.
+* Weight. A witness byte weighs what any other byte does. <code>WITNESS_SCALE_FACTOR</code> is 1, <code>MAX_BLOCK_WEIGHT</code> is 1,000,000 and <code>MAX_BLOCK_SIGOPS_COST</code> is 20,000, so a block serialized with its witnesses is at most 1,000,000 bytes, a virtual byte is a byte and the signature operation limit is the one in force today. This is the vbyte == byte of #2264, and it is what the MWEB draft and dogecoin/dips#12 state. The inherited code has 4, 4,000,000 and 80,000. https://github.com/xanimo/dogecoin/tree/fix/segwit-no-discount at e7b7e53b80 changes them on <code>feat/activation-ladder-flags</code>, where <code>test_dogecoin</code> is 273 cases with no errors and the 71 functional tests pass. The branch is at 87820dee1c, which adds a running count for the latch and the reporting of the deployment by <code>getblockchaininfo</code> and <code>getblocktemplate</code>, and there the 273 cases and the 71 functional tests pass. Bitcoin Core's <code>p2p-segwit.py</code> and <code>segwit.py</code> are not among them. Both are disabled in the test list, as they are on <code>1.14-maint</code>, and both fail on the branch: the first builds blocks that signal with version bits, which this chain cannot use, and the second spends from the first coin of at least 50 it finds and pays 49.999 of it, which on regtest leaves most of a block reward as fee. The first is the test of what a block is held to for its witnesses, the commitment, a witness before activation and weight at the limit, and until it is ported to the ladder those rules have no functional test on the branch. The MWEB reference branch has the same change at 8ddaf1c51c and counts the extension block toward weight from 7176fcd6d6, and the post-quantum one has it at 5477688e0f. Each carries the commit of dogecoin/dogecoin#4122 beneath it, since without the discount a replacement one byte longer than its original pays a lower rate and <code>bumpfee.py</code> then fails, which it did in 2 of 11 CI jobs and in 1 of 5 runs here.
 * AuxPoW interaction. The chosen option must specify exactly how signaling (if any) coexists with <code>nAuxpowChainId</code> bit-packing, and must not weaken the strict chain-ID check in PoW validation.
 
 == Backwards compatibility ==
 
 SegWit is a soft fork: pre-SegWit nodes continue to follow the chain and accept SegWit blocks as valid (witness data is segregated and not seen by old nodes via BIP144's <code>NO_WITNESS</code> serialization). However:
 
-* SPV wallets, block explorers, and exchanges that parse <code>nVersion</code> directly must be reviewed under whichever option is chosen, especially Option B which changes signaling semantics.
-* Non-upgraded miners producing blocks after activation must not produce invalid witness commitments; under Option A this is a coordination requirement, under B/C a signaling requirement.
+* SPV wallets, block explorers, and exchanges that parse <code>nVersion</code> directly see base version 5 where they saw 4, with the chain ID and the AuxPoW flag where they were.
+* Non-upgraded miners producing blocks after activation must not produce invalid witness commitments. A block template for a client that did not ask for the <code>segwit</code> rule carries no witness transactions, so it needs no commitment.
 * Any address-layer rollout (already implemented) is backwards compatible: legacy address generation is unchanged and remains the default.
 
 == Economic and ecosystem analysis ==
@@ -225,9 +225,9 @@ Three conclusions follow.
 
 Open items requiring stakeholder input (not resolvable from on-chain data):
 
-* Merge-mining incentives. Dogecoin is merge-mined with Litecoin, so under any signaling scheme (Option B) the signaling entity is a Litecoin pool operator. Their incentive to signal a Dogecoin-only soft fork is not obvious and must be solicited directly from major pools before a signaling-based option is viable.
+* Merge-mining incentives. Dogecoin is merge-mined with Litecoin, so the entity that sets the base version of a Dogecoin block is in most cases a Litecoin pool operator. Their incentive to signal a Dogecoin-only soft fork is not obvious and must be solicited directly from major pools before a start height is chosen.
 * Second-layer unlock. SegWit is a prerequisite for the payment-channel and CSV work in prior DIP drafts; the value of those downstream capabilities is the core of the benefit case and should be quantified by their proponents.
-* Ecosystem readiness. A survey of major exchanges, wallets, explorers, and payment processors for SegWit/bech32 (<code>doge1...</code>) support should precede any flag-day (Option A) commitment, since Option A has no abort path.
+* Ecosystem readiness. A survey of major exchanges, wallets, explorers, and payment processors for SegWit/bech32 (<code>doge1...</code>) support should precede the choice of a start height.
 
 == Reference implementation ==
 
@@ -245,10 +245,8 @@ A companion technical note on the AuxPoW/versionbits collision and the option an
 
 == Open questions for discussion ==
 
-# Which activation option (A / B / C / D), with explicit rationale on the merge-mining interaction? If D, what start height, the threshold, lock-in period and expiry height being those dogecoin/dips#13 proposes, and is the monotonic base-version ladder an acceptable constraint against the breadth of native versionbits?
-# If a signaling-based option (B/C): how does signaling coexist with <code>nAuxpowChainId</code> bit-packing, and what are the threshold / window / timeout?
-# If Option A: what activation height/MTP and lead time, and what is the ecosystem-coordination plan with no abort path?
-# Reconciliation of the <code>nExpectedVersion</code> / <code>WarningBitsConditionChecker</code> path (<code>validation.cpp</code>) with whatever signaling scheme is chosen, to avoid spurious unknown-versionbit warnings.
+# What start height, and with how much notice to pools? The threshold, lock-in period and expiry height are those dogecoin/dips#13 proposes.
+# Is the monotonic base-version ladder an acceptable constraint against the breadth of native versionbits, given that Option C remains available when that breadth is needed?
 # Migration plan for SPV wallets, explorers, and exchanges that parse <code>nVersion</code>.
 
 == References ==

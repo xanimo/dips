@@ -16,7 +16,7 @@ Draft for discussion. This document proposes adopting a Partially Signed Transac
 
 == Abstract ==
 
-Dogecoin Core and libdogecoin both have working implementations of the BIP174 Partially Signed Bitcoin Transaction format: the Core <code>1.15.0-dev-bip174-psbt</code> branch (PSBT structures and refactored signing API in <code>src/script/sign.{h,cpp}</code>, RPC support, and wallet/functional tests) and the libdogecoin <code>0.1.5-dev-psbt</code> branch (multisig finalization, valgrind-clean coverage). Both currently use the unmodified BIP174 magic bytes. This DIP proposes formally adopting that format as a Dogecoin standard and resolving the open question of what to call it.
+Dogecoin Core and libdogecoin both have working implementations of the BIP174 Partially Signed Bitcoin Transaction format: the Core <code>1.15.0-dev-bip174-psbt</code> branch (PSBT structures and refactored signing API in <code>src/script/sign.{h,cpp}</code>, RPC support, and wallet/functional tests) and libdogecoin's <code>0.1.5-dev</code> branch, into which <code>0.1.5-dev-psbt</code> is merged (multisig finalization, valgrind-clean coverage). Both currently use the unmodified BIP174 magic bytes. This DIP proposes formally adopting that format as a Dogecoin standard and resolving the open question of what to call it.
 
 BIP174 fixes a 5-byte magic header at the very start of the serialization, which is the ASCII bytes for "psbt" followed by <code>0xff</code>. Renaming the format to "PSDT" (Partially Signed Dogecoin Transaction) is therefore not a purely cosmetic decision: it either remains a terminology-only relabel that keeps the BIP174 bytes intact (preserving compatibility with the entire Bitcoin PSBT tooling ecosystem), or it changes the magic bytes to "psdt" and creates an intentional, hard incompatibility. This DIP documents both paths and their consequences and asks the community to choose.
 
@@ -151,8 +151,10 @@ unmodified BIP174 magic (<code>0x70736274ff</code>):
   upstream BIP174 PSBT structures and the refactored signing API into
   <code>src/script/sign.{h,cpp}</code> and <code>src/rpc/rawtransaction.cpp</code>,
   with <code>src/wallet/test/psbt_wallet_tests.cpp</code>. The magic constant is
-  <code>PSBT_MAGIC_BYTES[5] = {'p','s','b','t',0xff}</code> and the committed test
-  vectors are byte-identical to Bitcoin's BIP174 vectors. Two further commits
+  <code>PSBT_MAGIC_BYTES[5] = {'p','s','b','t',0xff}</code> and the test vectors
+  committed with it are BIP174's as they were then: its first five invalid
+  PSBTs and its first five valid ones, byte for byte, and its vectors for the
+  roles. Two further commits
   follow those: <code>psbt-bip174-vectors.py</code> runs the vectors, and of the
   roles the branch can be given a vector for, it refuses the five invalid ones,
   decodes the five valid ones, and gives the signer, combiner, finalizer and
@@ -165,10 +167,33 @@ unmodified BIP174 magic (<code>0x70736274ff</code>):
   set, found by fuzzing the reader and the RPCs under the sanitisers:
   <code>decodepsbt</code> failed on any PSBT that carried a witness program of a
   version or size the node has no type for
-  (<code>psbt-witness-program.py</code>).
-* libdogecoin on branch <code>0.1.5-dev-psbt</code>. BIP174 compliance
-  review, multisig finalization, valgrind-clean test coverage, and a documented
-  pre-existing wallet reorg-leak fix.
+  (<code>psbt-witness-program.py</code>). Six more follow them. The reader was
+  that of Bitcoin Core's first PSBT pull request, 13557, without what 13721,
+  13723 and 14377 corrected in it, and of the vectors BIP174 has now it read
+  ten of the twenty invalid ones and refused one of the ten valid ones. Four
+  commits make a key of a type that carries no key data one byte, a derivation
+  path a whole number of 32-bit elements, each map end in its separator, and
+  the unsigned transaction read without witness serialization. A path stated
+  as 13 bytes had been read as 16, and every key after it from the wrong
+  place. The fifth keeps the witness UTXO of an input that carries a witness
+  script: without it <code>walletprocesspsbt</code> returned, for two of the
+  four PSBTs the BIP gives a signer to refuse, one that
+  <code>decodepsbt</code> would not read. The sixth has
+  <code>psbt-bip174-vectors.py</code> run the BIP's list as it is at
+  bitcoin/bips 0920e60, from <code>data/psbt-bip174.json</code>: the twenty
+  invalid PSBTs and four of the branch's own are refused, the ten valid ones
+  are decoded, and the four are left unsigned.
+* libdogecoin, https://github.com/dogecoinfoundation/libdogecoin on branch
+  <code>0.1.5-dev</code> at bf3f9df412, where <code>0.1.5-dev-psbt</code> was
+  merged as pull request 317. BIP174 compliance review, multisig finalization,
+  valgrind-clean test coverage, and a documented pre-existing wallet reorg-leak
+  fix. Two fixes followed the merge and are not at the commit the name
+  <code>0.1.5-dev-psbt</code> still gives, 946a9433e8. There a derivation key
+  that holds an uncompressed public key, which BIP174 allows, is copied into 33
+  bytes when the PSBT is read and into a 34-byte array on the stack when it is
+  written back. At bf3f9df412 such a key is refused. libdogecoin has no witness
+  types, so four of the BIP's invalid vectors, each a witness type with key
+  data, are read as unknown keys, which its tests mark.
 
 Because both implementations already encode the BIP174 magic, the existing code
 assumes N1 or N2 (the bytes do not change). Choosing N3 would require
@@ -195,7 +220,7 @@ branches change; if N1/N2, no change to the wire format is required.
 
 * BIP174, Partially Signed Bitcoin Transaction Format
 * BIP370, PSBT Version 2
-* libdogecoin <code>0.1.5-dev-psbt</code>, reference implementation
+* libdogecoin <code>0.1.5-dev</code>, reference implementation
 
 == Copyright ==
 

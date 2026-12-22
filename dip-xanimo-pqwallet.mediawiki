@@ -91,13 +91,15 @@ The cached record is encrypted and not derived from anything public, so it adds 
 == Reference implementation ==
 
 <pre>
-https://github.com/xanimo/dogecoin/tree/review/pq-consensus    5477688e0f   the reference branch of dogecoin/dips#12 before its spend vectors were added
+https://github.com/xanimo/dogecoin/tree/review/pq-consensus    5477688e0f   the reference branch of dogecoin/dips#12, three commits before 06cca997c3
 https://github.com/xanimo/dogecoin/tree/review/pq-bip39        c6ac55e7ed   the same, with the five commits of dogecoin/dogecoin#3870
 https://github.com/xanimo/dogecoin/tree/review/pq-hd-address   f443ded013   the same, with the derivation, the address and the RPCs that take it
 https://github.com/xanimo/dogecoin/tree/review/pq-wallet       90bd7272ac   the same, with the wallet
 https://github.com/xanimo/dogecoin/tree/review/pq-lookahead    10f3e4f00b   the same, with keys derived ahead and change to a post-quantum key
 https://github.com/xanimo/dogecoin/tree/review/pq-change       6a0c175d95   the same, with change at chain 1 and no address before the opcode is enforced
 </pre>
+
+The reference branch of dogecoin/dips#12 is at 06cca997c3, three commits past the first. Two of the three add spends as test vectors. The third takes each digest of an input once, where the first computes it again for every run of the opcode: that changes what a block costs to check and no verdict, and nothing the wallet does rests on it.
 
 The second is f5f68e3b4c to 4dbd99fdd2 of dogecoin/dogecoin#3870 picked onto the first, which conflicted in <code>configure.ac</code> only. The mnemonic is read in a build configured <code>--enable-experimental --with-bip39</code>.
 

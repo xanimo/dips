@@ -167,7 +167,7 @@ The weight cannot be understated. A push immediately before the opcode is the to
 
 The opcode runs in a witness script as it does in any other, so it is counted there, since a check no limit counts could be repeated without bound. This document does not propose segwit.
 
-The opcode fails after an executed <code>OP_CODESEPARATOR</code>, so the script code is the whole script and a signature commits to all of it. BIP342 commits to the separator's position instead.
+The opcode fails after an executed <code>OP_CODESEPARATOR</code>, so the script code is the whole script and a signature commits to all of it. BIP342 commits to the separator's position instead. A signature here does not say which branch of a script it was made for: two branches that check the same key take the same signature in the same transaction, and a script that has to tell them apart checks a different key in each.
 
 The digest follows BIP341 and not BIP143 because it commits to every spent output's amount and script. BIP143 commits to the amount of the input being signed only, so a signer that cannot see the chain can be told false amounts for the other inputs and sign away more in fees than it was shown. An offline signer holding long-term funds is the case this opcode is for. The cost is that it is a new construction where BIP143 is already implemented and tested in this codebase. With <code>SINGLE</code> and no output at the input's index BIP143 hashes a zero outputs hash where this digest is undefined. <code>pqc-opcode</code> implements the BIP143 digest for comparison.
 

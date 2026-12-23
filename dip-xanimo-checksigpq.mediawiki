@@ -119,6 +119,8 @@ These are relay policy and not consensus.
 
 A spend of a commitment that succeeds unchecked is not relayed (<code>SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_PQ</code>).
 
+Before the opcode is enforced relay already holds the scriptSig of a script that contains it to the scriptSig rule above (<code>SCRIPT_VERIFY_CHECKSIGPQ_SCRIPTSIG</code>), and it refuses a spend that runs the opcode, as it does any upgradable NOP. A transaction a node has taken is then one the first enforced block can hold. The rule covers a script in which the opcode never runs, so without the flag a spend of such a script whose scriptSig is not push only is valid until enforcement and in no block after, and a node that has taken one builds no block from the first enforced one until the transaction leaves its mempool. Only a chain that relays transactions that are not standard, as regtest and testnet do, is exposed: mainnet refuses that scriptSig as not standard.
+
 The script above is a standard scriptPubKey once the opcode is enforced, and for Falcon-512 and SHRINCS only where each is accepted, since before then anyone can spend the output. An input that spends it, or a P2SH input whose scriptSig is push only and ends in exactly that script, may have a scriptSig of up to 8100 bytes where other inputs may be 1650.
 
 === Activation ===
@@ -227,7 +229,7 @@ A weakened algorithm does not expose an output at rest. The output carries a has
 
 == Reference implementation ==
 
-The reference implementation is https://github.com/xanimo/dogecoin/tree/pqc-opcode-bip341-initpq-when-run at c42cd3720f, which is 5477688e0f with the spend vectors above as a test. Three commits follow it: the eight spends signed by other implementations added to that test, each digest of an input taken once, as the section on signature operations asks, and a commitment failing unless it is 33 bytes and its first byte is an accepted algorithm, a reserved one or 0x80 or above. There <code>test_dogecoin</code> is 373 cases with no errors and the 73 functional tests of the default list pass. 5477688e0f is <code>pqc-opcode-bip341-expiry</code> with witness scripts counted, no weight for a push that names no algorithm, SHRINCS as draft BIP 363, weighed at 16, a running count for the activation state and no witness discount, so that block weight is block size.
+The reference implementation is https://github.com/xanimo/dogecoin/tree/pqc-opcode-bip341-initpq-when-run at c42cd3720f, which is 5477688e0f with the spend vectors above as a test. Five commits follow it: the eight spends signed by other implementations added to that test, each digest of an input taken once, as the section on signature operations asks, a commitment failing unless it is 33 bytes and its first byte is an accepted algorithm, a reserved one or 0x80 or above, relay holding a scriptSig to its rule before the opcode is enforced, and a test that counts the activation state afresh for every block of random branches and compares the answers the branch keeps. There <code>test_dogecoin</code> is 374 cases with no errors and the 73 functional tests of the default list pass. 5477688e0f is <code>pqc-opcode-bip341-expiry</code> with witness scripts counted, no weight for a push that names no algorithm, SHRINCS as draft BIP 363, weighed at 16, a running count for the activation state and no witness discount, so that block weight is block size.
 
 The branches before it are its history and are named below where a measurement was made on one of them:
 

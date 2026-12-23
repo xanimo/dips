@@ -16,7 +16,7 @@ Draft for discussion. This specifies an opcode that verifies a post-quantum sign
 
 == Abstract ==
 
-<code>OP_CHECKSIGPQVERIFY</code> redefines <code>OP_NOP9</code> (0xb8). It reads a 33-byte key commitment from the top of the stack, which is an algorithm byte followed by the SHA256 of a public key, then the public key and a signature beneath it, and fails the script unless the key matches the commitment and the signature verifies over the spend. The stack is left as it was. A commitment the node does not recognise passes, so a later soft fork can define it.
+<code>OP_CHECKSIGPQVERIFY</code> redefines <code>OP_NOP9</code> (0xb8). It reads a 33-byte key commitment from the top of the stack, which is an algorithm byte followed by the SHA256 of a public key, then the public key and a signature beneath it, and fails the script unless the key matches the commitment and the signature verifies over the spend. The stack is left as it was. A commitment whose first byte is left for a later soft fork passes, so that the fork can define it, and any other that names no accepted algorithm fails.
 
 == Motivation ==
 
@@ -211,7 +211,7 @@ A one-input, one-output spend of the bare form measures 1662 bytes for Falcon-51
 
 == Backwards compatibility ==
 
-A node that does not enforce the rule sees <code>OP_NOP9</code> and accepts every block an enforcing node accepts. It does not relay or mine spends of these outputs under default policy, since it discourages upgradable NOPs. Every block file of a synced mainnet node to height 6484136 was scanned and <code>OP_NOP9</code> appears as an opcode in no input or output script, which does not cover the redeem script of an unspent P2SH output.
+A node that does not enforce the rule sees <code>OP_NOP9</code> and accepts every block an enforcing node accepts. It does not relay or mine spends of these outputs under default policy, since it discourages upgradable NOPs, and it does not relay a transaction that creates the bare output, which is no standard type to it. Every block file of a synced mainnet node to height 6484136 was scanned and <code>OP_NOP9</code> appears as an opcode in no input or output script, which does not cover the redeem script of an unspent P2SH output. Such an output, if there is one, comes under these rules like any other: from enforcement its scriptSig is held to the rule above, and a script that runs the opcode fails unless the item on top of the stack is a commitment that succeeds.
 
 Before the rule is enforced the opcode is <code>OP_NOP9</code>, and a block can spend an output locked with it without a signature. A wallet must not fund one until enforcement is buried, and should sign with a new key, verify the signature and check the commitment before funding an output locked to it.
 

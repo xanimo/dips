@@ -27,6 +27,8 @@ CTX = b"dogecoin-checksigpq-v1"
 # byte -> (name, public key bytes, signature bytes), as the document's table
 ALGS = {0x02: ("slh", 32, 7856), 0x03: ("ml44", 1312, 2420), 0x05: ("ml87", 2592, 4627)}
 FALCON = {0x01: ("falcon", 897, 666)}
+# the reserved bytes of the second table, which succeed unchecked where they are not accepted
+RESERVED = (0x01, 0x04)
 
 OP_CHECKSIGPQVERIFY = 0xb8
 
@@ -346,10 +348,12 @@ def run_checksigpq(stack, script, separator_run, spend):
     if not stack:
         raise Fail("INVALID_STACK_OPERATION")
     commitment = stack[-1]
-    if len(commitment) == 0:
+    if len(commitment) != 33:
         raise Fail("PQ_COMMITMENT")
-    if len(commitment) != 33 or commitment[0] not in spend.algs:
-        return
+    if commitment[0] not in spend.algs:
+        if commitment[0] >= 0x80 or commitment[0] in RESERVED:
+            return
+        raise Fail("PQ_COMMITMENT")
     if separator_run:
         raise Fail("PQ_CODESEPARATOR")
     name, P, S = spend.algs[commitment[0]]

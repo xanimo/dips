@@ -100,7 +100,7 @@ https://github.com/xanimo/dogecoin/tree/review/pq-bip39        469389058e   the 
 https://github.com/xanimo/dogecoin/tree/review/pq-hd-address   a3e907636b   the same, with the derivation, the address and the RPCs that take it
 https://github.com/xanimo/dogecoin/tree/review/pq-wallet       369e97e352   the same, with the wallet
 https://github.com/xanimo/dogecoin/tree/review/pq-lookahead    3d4fa5a423   the same, with keys derived ahead and change to a post-quantum key
-https://github.com/xanimo/dogecoin/tree/review/pq-change       ba82fe563b   the same, with change at chain 1, no address before the opcode is enforced and the largest outputs selected when the small ones do not fit
+https://github.com/xanimo/dogecoin/tree/review/pq-change       c1e9b06ac2   the same, with change at chain 1, no address before the opcode is enforced and the largest outputs selected when the small ones do not fit
 </pre>
 
 The first is the reference branch of dogecoin/dips#12, where a commitment fails unless it is 33 bytes and its first byte is an accepted algorithm, a reserved one or 0x80 or above. A wallet pays only an algorithm the chain accepts, so nothing it does rests on that.

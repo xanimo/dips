@@ -74,7 +74,7 @@ A wallet keeps a number of keys of each algorithm and chain derived past the las
 
 A transaction that spends an output locked to a post-quantum key pays its change to the next key of chain 1 of the algorithm of one of the outputs it spends. Asking for that key does not give it out, and its output counts it once the transaction is in the wallet.
 
-A standard transaction is below 100000 bytes, which is 26 inputs that spend an ML-DSA-44 output, 13 of ML-DSA-87 or 12 of SLH-DSA-SHA2-128s. A wallet that selects outputs which cover an amount and do not fit one transaction should select again taking the largest first, and refuse the payment only if that does not fit either.
+A standard transaction is below 100000 bytes, which is 26 inputs that spend an ML-DSA-44 output, 13 of ML-DSA-87 or 12 of SLH-DSA-SHA2-128s. A wallet that selects outputs which cover an amount and do not fit one transaction should select again taking the largest first, and refuse the payment only if that does not fit either. A key and a signature of each of the three have one size, so the wallet knows the size before it signs anything, and it holds a transaction that it funds and does not sign to the same size.
 
 === Backups ===
 

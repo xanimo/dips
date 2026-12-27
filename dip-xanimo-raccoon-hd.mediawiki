@@ -51,7 +51,7 @@ Q        2^20       most signatures under one seed node
 
 SHAKE256 is FIPS 202. <code>le32</code> is four bytes, little-endian.
 
-The matrix A is k by l. Its entry (i, j) is the 256 coefficients read from SHAKE256(seedA ‖ byte(i) ‖ byte(j)) four bytes at a time as a little-endian integer with the top three bits cleared, taking each value below q and skipping the others.
+The matrix A is k by l. Its entry (i, j) is given by 256 values read from SHAKE256(seedA ‖ byte(i) ‖ byte(j)) four bytes at a time as a little-endian integer with the top three bits cleared, taking each value below q and skipping the others. The values are not the entry's coefficients. With psi = 5^((q - 1)/512) mod q = 518790652, which is a primitive 512th root of one mod q, value m for m from 0 to 255 is the entry evaluated at psi^(2m + 1), and the entry is the polynomial of degree below 256 with those values.
 
 === The key ===
 

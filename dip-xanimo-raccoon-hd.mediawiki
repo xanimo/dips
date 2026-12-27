@@ -185,7 +185,9 @@ What it takes as hypotheses and does not prove:
 
 * The hash functions are random oracles. The bound is classical: there is no quantum random oracle argument.
 * MSIS and Hint-MLWE at the parameters are hard. The estimates below are from the lattice estimator and are not proofs.
-* The chance of one rounded commitment under the exact masks, and the numbers m and m_k of derivation seeds that give one key, are parameters of the statement and are not bounded in it.
+* The chance of one rounded commitment under the exact masks is a parameter of <code>hd_all</code>. <code>hd_all_mu</code> bounds it for a mask laid out in pairs: under 12^-640 for this set.
+* The number m of derivation seeds that give one key is a parameter of <code>hd_all</code>. <code>hd_all_seed</code> bounds it when a seed is the sampler's inputs for the tweak: a fraction of at most 2^-4480 of all inputs for this set. The chance that a tweak is within its bounds divides that and is not bounded in Lean. The code draws those inputs from a hash of a 32-byte value, so two tweaks agree there with chance at least 2^-256, and that step is not in the statement.
+* The number m_k of seeds that give one node key is reduced to the number of seeds that share a part of the seed which the node key gives, such as the chain code, and no further.
 * The sampler's two rounding properties are proved in a separate Lean development of ctgauss, which takes its integer facts from a bounded model checker. The two developments are not linked.
 * The loop in the code has no cap on its attempts and the game's has R.
 * A chain of hardened steps is the statement once a level, by hand.

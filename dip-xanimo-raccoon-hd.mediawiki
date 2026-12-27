@@ -1,0 +1,245 @@
+<pre>
+  DIP: (unassigned, do not self-assign; editor will number)
+  Layer: Consensus (soft fork) and Applications
+  Title: Raccoon-G keys with public child derivation for OP_CHECKSIGPQVERIFY
+  Author: xanimo <bluezr@dogecoin.com>
+  Comments-URI: (to be assigned)
+  Status: Draft
+  Type: Standards Track
+  Created: 2026-12-27
+  License: BSD-2-Clause
+  Requires: dogecoin/dips#12
+  Replaces: (none)
+</pre>
+
+Draft for discussion. This specifies a sixth algorithm byte for <code>OP_CHECKSIGPQVERIFY</code>, which is Raccoon-G at one parameter set, and a derivation in which an extended public key gives the public keys of its subtree as BIP32 does for secp256k1. The scheme is not a standard and neither the scheme, the parameters, the proof nor the code has had review from outside the project. The byte is accepted on regtest only and this document does not propose it for any other chain.
+
+== Abstract ==
+
+Raccoon-G is a lattice signature of the Fiat-Shamir family without rejection of the response, in which the key <code>t = A·s + e</code> is linear in its secret. Adding a short <code>(s', e')</code> to a secret adds <code>A·s' + e'</code> to its key, so a child key can be computed from a parent's public key and a hash that both sides can evaluate. This document fixes the parameter set, the encodings of a key and a signature, the verification the opcode performs under algorithm byte 0x06, and the derivation: hardened steps that make a new seed node from a parent's secret, and non-hardened steps of at most 31 in a chain that add a tweak. A key is 1968 bytes and a signature 3656. One seed node and its non-hardened descendants together make at most 2^20 signatures.
+
+== Motivation ==
+
+The algorithms of dogecoin/dips#12 have no derivation from a public key. A wallet for them derives every key from a secret with every step hardened, so a watch-only wallet, a payment server or a hardware signer's host cannot make a fresh address without the secret or a list of keys exported ahead. BIP32's non-hardened step is what those uses rest on for secp256k1, and it needs a key that is linear in its secret. ML-DSA and SLH-DSA keys are not, in a way that a signature can still be checked against. Raccoon-G's is.
+
+The cost is a scheme that is not a standard, a security argument that is new, and a signing key that carries state: the count of signatures made under a seed node.
+
+== Specification ==
+
+=== Parameters ===
+
+The ring is <code>Z_q[X]/(X^256 + 1)</code> with q = 531628033, which is 1014·2^19 + 1. A vector of the ring has its coefficients in order of polynomial and then of degree.
+
+<pre>
+N        256        degree
+k        5          rows of A
+l        4          columns of A
+q        531628033
+nu_t     17         bits dropped from the key
+nu_w     19         bits dropped from the commitment
+q_t      4056       q >> nu_t, the range of a rounded key coefficient
+q_w      1014       q >> nu_w, the range of a rounded commitment coefficient
+tau      23         weight of the challenge
+sigma_t  2^6        width of a key or a tweak (variance 2^12)
+sigma_w  2^20.5     width of a mask (variance 2^41)
+B        8204010870240025   bound on the squared norm of (z, 2^nu_w h)
+B_s      7553500    bound on the squared norm of a tweak's s'
+B_e      8934139    bound on the squared norm of a tweak's e'
+D        31         most non-hardened steps from a seed node
+Q        2^20       most signatures under one seed node
+</pre>
+
+SHAKE256 is FIPS 202. <code>le32</code> is four bytes, little-endian.
+
+The matrix A is k by l. Its entry (i, j) is the 256 coefficients read from SHAKE256(seedA ‖ byte(i) ‖ byte(j)) four bytes at a time as a little-endian integer with the top three bits cleared, taking each value below q and skipping the others.
+
+=== The key ===
+
+A public key is 1968 bytes: the 16 bytes of seedA, the 32 bytes of the identifier tr, and the k·N coefficients of the rounded key at 12 bits each, packed from the low bit of each byte. A coefficient of 4056 or above fails.
+
+The rounded key of t is <code>((t + 2^16) >> 17) mod 4056</code> for each coefficient. tr is SHAKE256(seedA ‖ t)[0:32] with each coefficient of the full t as four bytes, little-endian. A verifier does not recompute tr, since it holds only the rounded key. It hashes tr into the challenge as given.
+
+=== The signature ===
+
+A signature is 3656 bytes: the 32 bytes of the challenge hash, then as a bit string packed from the low bit of each byte the l·N coefficients of z, the k·N coefficients of h and zero bits to the end.
+
+A coefficient is a sign bit, then its low bits from the lowest, then the rest in unary as that many one bits and a zero bit. z has 20 low bits and a unary part of at most 15. h has 1 low bit and a unary part of at most 31. The sign bit of a zero is zero. A coefficient past either limit, a negative zero, a signature that ends inside a coefficient and a padding bit that is one each fail.
+
+The challenge c of a 32-byte hash is read from SHAKE256(hash): the first four bytes as a little-endian integer give the signs from the low bit, and for i from 233 to 255 the next byte j that is at most i is taken, c[i] is set to c[j] and c[j] to -1 if the next sign bit is one and to 1 if not.
+
+=== Verification ===
+
+Given a key, a 32-byte mu and a signature:
+
+# If the key is not 1968 bytes or the signature not 3656, fail.
+# Decode the rounded key as above and let T be its coefficients times 2^17 mod q.
+# Decode z and h as above.
+# If the sum of the squares of the coefficients of z plus 2^38 times the sum of the squares of the coefficients of h is above B, fail.
+# Let c be the challenge of the first 32 bytes of the signature.
+# Let X = A·z - c·T in the ring.
+# Let w = (((X + 2^18) >> 19) mod 1014 + h) mod 1014 for each coefficient, in 0 to 1013.
+# The signature is valid if SHAKE256(tr ‖ mu ‖ w)[0:32], with each coefficient of w as two bytes little-endian, is its first 32 bytes.
+
+=== The opcode ===
+
+Algorithm byte 0x06 is accepted on regtest only:
+
+<pre>
+byte  algorithm            public key  signature    sigops
+0x06  Raccoon-G            1968        3656         8
+</pre>
+
+Where it is accepted the opcode runs as dogecoin/dips#12 specifies with P = 1968 and S = 3656, so the key is four stack items and the signature with its hash-type byte eight. mu is SHAKE256 of the byte 0x00, the byte 0x16, the 22 bytes of the context string <code>dogecoin-checksigpq-v1</code> and the 32-byte digest, cut to 32 bytes. That input is the message Falcon-512 signs there.
+
+Where it is not accepted, 0x06 is not a reserved byte in the sense of dogecoin/dips#12: it names no accepted algorithm and the opcode fails, as it does there today, and relay refuses the output. Accepting it later on such a chain makes spendable an output that was not, which is not a soft fork, so a chain that is to take the byte needs it reserved before dogecoin/dips#12 activates there.
+
+The check counts as 8 signature operations. A verification of an earlier set of the same dimensions took 5.4 times an ECDSA verification on one ARM machine and 6.4 to 7.4 times on one x86 machine. It was not measured again for this set.
+
+A spend of the pay-to-script-hash form is a scriptSig of 5703 bytes.
+
+=== Seed nodes ===
+
+A seed node is seedA of 16 bytes, kseed of 32 and a chain code cc of 32.
+
+<pre>
+master(seed)       seedA ‖ kseed ‖ cc = SHAKE256(seed ‖ 0x10)[0:80]
+</pre>
+
+Its secret is (s, e), which is l and then k polynomials of rounded gaussians of width sigma_t drawn from the stream SHAKE256(kseed ‖ 0x00), and its key is t = A·s + e. The sampler is ctgauss, which is deterministic in its stream, and a second implementation must reproduce it bit for bit.
+
+An index is 32 bits and is hardened if bit 31 is set, as in BIP32. The hardened child i of a seed node keeps seedA and has
+
+<pre>
+kseed' ‖ cc' = SHAKE256(kseed ‖ cc ‖ le32(i) ‖ 0x11)[0:64]
+</pre>
+
+A node that is not a seed node has a secret s and no kseed. Its hardened child i is a seed node under the same seedA with
+
+<pre>
+kseed' ‖ cc' = SHAKE256(s ‖ cc ‖ le32(i) ‖ 0x13)[0:64]
+</pre>
+
+where s is its l·N coefficients as eight bytes each, little-endian and two's complement.
+
+=== Non-hardened children ===
+
+For a parent with chain code cc, depth d below 31, full key t and identifier tr, and an index i below 2^31:
+
+<pre>
+rho ‖ cc'  = SHAKE256(cc ‖ tr ‖ le32(i) ‖ le32(counter) ‖ 0x12)[0:64]
+(s', e')   = l then k polynomials of rounded gaussians of width sigma_t from SHAKE256(rho ‖ 0x01)
+</pre>
+
+for counter 0, 1 and on until the squared norm of s' is at most B_s and that of e' at most B_e. Then
+
+<pre>
+public     t' = t + A·s' + e', chain code cc', depth d + 1
+private    s_child = s + s'
+</pre>
+
+A node at depth 31 has no non-hardened child. A seed node has depth 0.
+
+The extended public key of a node is 4689 bytes: seedA, cc, the depth as one byte, and the full t at 29 bits a coefficient. It carries the full t and not the rounded key, since a child is t plus a tweak and the rounding drops 17 bits a coefficient. A depth above 31 and a coefficient of q or above fail to decode.
+
+The key that goes on chain is the rounded t of the node with its tr.
+
+=== The signature cap ===
+
+A wallet counts the signatures made under a seed node, by that node and all its non-hardened descendants together, and makes no more than 2^20. The count is part of the wallet's state and is kept across restarts. What a wallet restored from its seed without the count does is not specified here.
+
+== Rationale ==
+
+'''Why one parameter set.''' The set was sized for 128 bits on each of the scheme's three problems at 2^20 signatures, with gaussian widths whose variances are powers of two, which is what the constant-time sampler produces. A set at q = 1053818881 was found 80 bytes a spend under it and is not used, since its Hint-MLWE estimate is 128.5 bits against 136 and its MSIS estimate 127.6. A second set is a second verifier in consensus.
+
+'''Why a cap on signatures.''' Each signature gives the adversary a hint on the secret, and the Hint-MLWE estimate is for Q hints. The same estimate sized for 2^60 signatures gives a key of 4081 bytes and a signature of 13456.
+
+'''Why 31 steps.''' The MSIS bound was sized for the tweaks of a path adding as independent gaussians, and the proof charges a chain of D tweaks at D times one tweak's bound. D = 31 is the most that fits the bound the set was sized for. A lower cap saves no byte.
+
+'''Why a hardened child is a new seed node.''' Its secret is a hash of the parent's secret, so it has no linear relation to the parent's key, and its 2^20 signatures and 31 steps start again.
+
+'''Why bounds on a tweak.''' The proof asks that every tweak is within B_s and B_e and then has no tail term. For exact rounded gaussians a tweak is over either with chance at most 2^-148, so the counter is 0 in practice.
+
+'''Why tr is carried in the key.''' The challenge hash is bound to the full key through tr, and the verifier has only the rounded key. Two keys with the same rounded t and different tr are different keys with different commitments on chain.
+
+'''Why SHAKE256 of the Falcon-512 message.''' The scheme signs 32 bytes and has no context parameter. Hashing the framed message keeps the context string of dogecoin/dips#12 in what is signed.
+
+== Security ==
+
+The scheme is the Raccoon-G of eprint 2026/380 and the derivation is built on its additive rerandomization of a key. The hashes, the chain code, the bounds on a tweak and the cap of 31 are this document's. Theorem 3 of that paper reduces a forgery under a derived key to one under the base key by changing the challenge, and the forgery it converts to is under a challenge the base scheme's hash did not give. The reduction used here answers the base scheme's hash for a derived key in place of rehashing, so the converted forgery keeps its challenge and its hint moves by a bounded term.
+
+The statement checked in Lean 4 with Mathlib is one inequality, <code>hd_all</code>. Its game has an adversary that asks the derivation hash for children of any node it holds, asks for signatures under any of them, asks the hash of the hardened step, and wins by a valid signature under the key of the seed node or of a node it was given, on a message that was not signed under that key. The seed node's material is the hardened hash at the points of a uniform secret. Each mask is drawn by the sampler's loop on its 128-bit grid. The chance of a win, or of a run in which two nodes have one key, is at most the sum of:
+
+* (q_h + n_s + 1) over the number of challenges,
+* the square root of (q_h + n_s + 1) times the chance that an extractor run on the adversary gives an MSIS solution within the bound the parameter set is sized for,
+* the difference between the game under the real key and under a uniform one, which is a Hint-MLWE advantage with n_s hints,
+* (n_s^2 + (2·q_h + 1)·n_s) times the chance of one rounded commitment,
+* 3·(q_h + n + 1)·m·n and (2n + 1)·m_k·n over the number of derivation seeds, for n nodes,
+* n_s·P·(1/4)^R for a sampler loop cut at R attempts,
+* q_H over the number of hardened secrets.
+
+The MSIS and Hint-MLWE terms are taken with the masks as exact rounded gaussians, and 2^-74 is added to each and to the chance of one commitment for the sampler's distance from them over 1152·2^20 draws.
+
+It depends on Lean's three standard axioms and has no <code>sorry</code>.
+
+What it takes as hypotheses and does not prove:
+
+* The hash functions are random oracles. The bound is classical: there is no quantum random oracle argument.
+* MSIS and Hint-MLWE at the parameters are hard. The estimates below are from the lattice estimator and are not proofs.
+* The chance of one rounded commitment under the exact masks, and the numbers m and m_k of derivation seeds that give one key, are parameters of the statement and are not bounded in it.
+* The sampler's two rounding properties are proved in a separate Lean development of ctgauss, which takes its integer facts from a bounded model checker. The two developments are not linked.
+* The loop in the code has no cap on its attempts and the game's has R.
+* A chain of hardened steps is the statement once a level, by hand.
+* That the C++ computes what the Lean defines is not proved. It is tested.
+
+Estimates for the set, at 0.292 bits a block of BKZ and 2^20 signatures:
+
+<pre>
+key recovery   549 blocks   160 bits
+hints          477 blocks   139 bits   (468 and 136 by the estimator's bdd)
+forgery, MSIS  440 blocks   128 bits
+</pre>
+
+At 0.265 a block, which is the quantum sieve's exponent, 440 blocks is 116 bits.
+
+The norm check fails for an honest signature with chance at most 2^-129 and the padding with chance at most 2^-82, for a key within thresholds that 400 of 400 sampled keys met.
+
+The signer's secret-dependent arithmetic has no secret branch, index or division. Valgrind reports none with the secrets marked undefined, and binsec proves three functions that hold all of it constant-time as compiled by two compilers at four levels. The number of attempts of the sampler and of the signer is public.
+
+== Backwards compatibility ==
+
+On a chain that does not accept the byte nothing changes: a commitment that starts 0x06 names no accepted algorithm and fails. No chain other than regtest is proposed.
+
+== Reference implementation ==
+
+The verifier in the node is <code>src/crypto/raccoong.cpp</code> on the branch <code>pqc-opcode-raccoon-g</code> at 227b75c345, which is the reference branch of dogecoin/dips#12 at 52960c194d with this byte added on regtest. It has the 54 vectors of the parameter set, of which 6 are valid, changed keys, messages and signatures, and three whole spends by hash type. The node has no signer and no derivation: the spends are signed outside it.
+
+The signer, the derivation, the Python model, the parameter search, the tail bounds and the Lean are in <code>raccoon-hd-thm3</code>, and the sampler is https://github.com/xanimo/ctgauss. Neither the branch nor <code>raccoon-hd-thm3</code> is published at the time of writing.
+
+== What this document does not yet specify ==
+
+* The sampler, other than by reference to ctgauss. A second implementation needs it as text and vectors.
+* The path. Where the Raccoon-G tree hangs from the seed of the wallet document for dogecoin/dips#12, and which levels are hardened.
+* An address form for an extended public key.
+* How a wallet keeps the signature count safe across backups, and what a signer does on a count it cannot trust.
+* A second parameter set or a way to change sets.
+
+== Open questions for discussion ==
+
+* Whether a scheme with no standard and no outside review belongs in consensus on any chain but regtest, and what review would change that.
+* Whether a cap of 2^20 signatures under a seed node is workable for a wallet, against a larger signature with no practical cap.
+* Whether the classical random oracle bound is enough for a post-quantum opcode, and who would give the quantum one.
+* Whether 128 bits classical and 116 quantum on MSIS is the right target beside ML-DSA-44.
+
+== References ==
+
+* dogecoin/dips#12, OP_CHECKSIGPQVERIFY
+* Deegan, Fitzwater, Gur and Nugent, Lattice HD Wallets: Post-Quantum BIP32 Hierarchical Deterministic Wallets from Lattice Assumptions, eprint 2026/380, and its code at p-11/lattice-hd-wallets
+* del Pino, Katsumata, Prest and Rossi, Raccoon: A Masking-Friendly Signature Proven in the Probing Model
+* Kim, Lee, Seo and Song, Toward Practical Lattice-based Proof of Knowledge from Hint-MLWE
+* BIP32, Hierarchical Deterministic Wallets
+* FIPS 202, SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions
+* Albrecht, Player and Scott, On the concrete hardness of Learning with Errors, and the lattice estimator
+
+== Copyright ==
+
+This document is licensed under the 2-clause BSD license.

@@ -183,7 +183,7 @@ The statement checked in Lean 4 with Mathlib is one inequality, <code>hd_all</co
 * n_s·P·(1/4)^R for a sampler loop cut at R attempts,
 * q_H over the number of hardened secrets.
 
-The MSIS and Hint-MLWE terms are taken with the masks as exact rounded gaussians. The sampler's distance from them over 1152·2^20 draws costs 2^-73 once, on the Hint-MLWE difference. Under the square root and on the chance of one commitment an ideal chance x is taken as x + 2^-73·√x, so those terms shrink with x and the sampler sets no floor there.
+The MSIS and Hint-MLWE terms are taken with the masks as exact rounded gaussians cut to a box that holds every output of the sampler. A pair falls outside that box with chance at most 2^-253. The sampler's distance from them over 1152·2^20 draws costs 2^-73 once, on the Hint-MLWE difference. Under the square root and on the chance of one commitment an ideal chance x is taken as x + 2^-73·√x, so those terms shrink with x and the sampler sets no floor there.
 
 It depends on Lean's three standard axioms and has no <code>sorry</code>.
 

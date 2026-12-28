@@ -189,6 +189,7 @@ It depends on Lean's three standard axioms and has no <code>sorry</code>.
 
 What it takes as hypotheses and does not prove:
 
+* Two pairs of its hypotheses cannot hold, so as it stands it is proved for no instance. The handles of nodes are taken to be finite while every handle has a child one level up. A message and a handle are taken to pair one to one into a message while the messages are finite. The items below are about the statement with those two changed.
 * The hash functions are random oracles. The bound is classical: there is no quantum random oracle argument.
 * MSIS and Hint-MLWE at the parameters are hard. The estimates below are from the lattice estimator and are not proofs.
 * The chance of one rounded commitment under the exact masks is a parameter of <code>hd_all</code>. <code>hd_all_mu</code> bounds it for a mask laid out in pairs: under 12^-640 for this set.

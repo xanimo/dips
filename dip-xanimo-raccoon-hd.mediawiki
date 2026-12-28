@@ -189,7 +189,7 @@ It depends on Lean's three standard axioms and has no <code>sorry</code>.
 
 What it takes as hypotheses and does not prove:
 
-* Two pairs of hypotheses that cannot hold together were found and removed: finitely many handles with a level that grows at every step, and a one to one pairing of a message and a handle into a message with the messages finite. The pairing is now of a message and a key into a second finite type of base messages. <code>Model.lean</code> applies the statement to one small instance, so the hypotheses hold together. That instance has one mask pair, one tweak pair, a non-zero secret and one retry, so it does not test hypotheses that only bind at larger sizes.
+* Two pairs of hypotheses that cannot hold together were found and removed: finitely many handles with a level that grows at every step, and a one to one pairing of a message and a handle into a message with the messages finite. The pairing is now of a message and a key into a second finite type of base messages. <code>Model.lean</code> applies the statement to one small instance, so the hypotheses hold together. That instance has one mask pair, one tweak pair, a non-zero secret and one retry, so it does not test hypotheses that only bind at larger sizes. <code>ModelTpow2.lean</code> applies it again at this set's numbers: the modulus, the dimensions, the roundings, the two widths, the grid, 512 + 640 pairs for a mask and for a tweak, the cap of 31, 2^20 signatures and the three bounds. There the matrix and the secret are zero, there are two challenges and two derivation seeds, the sampler is exact rounding and the hardened hash has one point.
 * The hash functions are random oracles. The bound is classical: there is no quantum random oracle argument.
 * MSIS and Hint-MLWE at the parameters are hard. The estimates below are from the lattice estimator and are not proofs.
 * The chance of one rounded commitment under the exact masks is a parameter of <code>hd_all</code>. <code>hd_all_mu</code> bounds it for a mask laid out in pairs: under 12^-640 for this set.
@@ -199,7 +199,7 @@ What it takes as hypotheses and does not prove:
 * The loop in the code has no cap on its attempts and the game's has R.
 * The signer checks its signature and signs again when the check fails. <code>hd_all_retry</code> is the bound for such a signer, with the number of signatures times the chance that a first attempt fails added. That chance is a hypothesis for every key. The 2^-129 below is for a key within measured thresholds and is not in Lean.
 * A chain of hardened steps is the statement once a level, by hand.
-* The statement has the modulus, the dimensions, the roundings, the challenge and the hashes as parameters with hypotheses on them. That this set meets them is by hand: the Lean has no instance at q = 531628033.
+* The statement has the modulus, the dimensions, the roundings, the challenge and the hashes as parameters with hypotheses on them. That this set's numbers meet them together is <code>ModelTpow2.lean</code>. That its matrix, challenge map, sampler and hashes do is by hand.
 * That the C++ computes what the Lean defines is not proved. It is tested.
 
 Estimates for the set, at 0.292 bits a block of BKZ and 2^20 signatures:

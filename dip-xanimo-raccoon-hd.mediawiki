@@ -105,7 +105,7 @@ A seed node is seedA of 16 bytes, kseed of 32 and a chain code cc of 32.
 master(seed)       seedA ‖ kseed ‖ cc = SHAKE256(seed ‖ 0x10)[0:80]
 </pre>
 
-Its secret is (s, e), which is l and then k polynomials of rounded gaussians of width sigma_t drawn from the stream SHAKE256(kseed ‖ 0x00), and its key is t = A·s + e. The sampler is ctgauss, which is deterministic in its stream, and a second implementation must reproduce it bit for bit.
+Its secret is (s, e), which is l and then k polynomials of rounded gaussians of width sigma_t drawn from the stream SHAKE256(kseed ‖ 0x00), and its key is t = A·s + e. The sampler is ctgauss, which is deterministic in its stream, and a second implementation must reproduce it bit for bit. What it computes is in the next section.
 
 An index is 32 bits and is hardened if bit 31 is set, as in BIP32. The hardened child i of a seed node keeps seedA and has
 
@@ -120,6 +120,12 @@ kseed' ‖ cc' = SHAKE256(s ‖ cc ‖ le32(i) ‖ 0x13)[0:64]
 </pre>
 
 where s is its l·N coefficients as eight bytes each, little-endian and two's complement.
+
+=== The sampler ===
+
+The rounded gaussians of a stream come two at a time. An attempt is the next 32 bytes of the stream: two integers a0 and a1 of 128 bits each, little-endian and two's complement, read as x0 = a0·2^-127 and x1 = a1·2^-127. Let s = x0^2 + x1^2. An attempt with s zero, or with s one or more, gives nothing. Any other gives <code>floor(f·x0 + 1/2)</code> and then <code>floor(f·x1 + 1/2)</code>, where f is the square root of <code>(2·sigma^2 - 1/6)·(-ln s)/s</code> over the reals and sigma^2 is 2^12 for a key or a tweak. The coefficients asked of a stream are what its attempts give, in order, so l·N + k·N of them take the first (l + k)·N/2 attempts that give any.
+
+ctgauss computes this in integers. Its proof is that it gives these values unless f·x0 or f·x1 is within 2^-128 + 2^-148 of a half-integer, and for such an attempt the value is the one ctgauss gives. A sampler in exact arithmetic that stops on such an attempt agrees with ctgauss on 80484 attempts and met none.
 
 === Non-hardened children ===
 
@@ -220,7 +226,7 @@ The signer, the derivation, the Python model, the parameter search, the tail bou
 
 == What this document does not yet specify ==
 
-* The sampler, other than by reference to ctgauss. A second implementation needs it as text and vectors.
+* Vectors for the sampler, and its value without reference to ctgauss for an attempt within 2^-128 + 2^-148 of a half-integer.
 * The path. Where the Raccoon-G tree hangs from the seed of the wallet document for dogecoin/dips#12, and which levels are hardened.
 * An address form for an extended public key.
 * How a wallet keeps the signature count safe across backups, and what a signer does on a count it cannot trust.

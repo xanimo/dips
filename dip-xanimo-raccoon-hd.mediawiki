@@ -189,7 +189,7 @@ It depends on Lean's three standard axioms and has no <code>sorry</code>.
 
 What it takes as hypotheses and does not prove:
 
-* Two pairs of hypotheses that cannot hold together were found and removed: finitely many handles with a level that grows at every step, and a one to one pairing of a message and a handle into a message with the messages finite. The pairing is now of a message and a key into a second finite type of base messages. <code>Model.lean</code> applies the statement to one small instance, so the hypotheses hold together. That instance has no mask or tweak coordinates, so it does not test hypotheses that only bind when those are present.
+* Two pairs of hypotheses that cannot hold together were found and removed: finitely many handles with a level that grows at every step, and a one to one pairing of a message and a handle into a message with the messages finite. The pairing is now of a message and a key into a second finite type of base messages. <code>Model.lean</code> applies the statement to one small instance, so the hypotheses hold together. That instance has one mask pair and one tweak pair, a zero secret and no retries, so it does not test hypotheses that only bind at larger sizes.
 * The hash functions are random oracles. The bound is classical: there is no quantum random oracle argument.
 * MSIS and Hint-MLWE at the parameters are hard. The estimates below are from the lattice estimator and are not proofs.
 * The chance of one rounded commitment under the exact masks is a parameter of <code>hd_all</code>. <code>hd_all_mu</code> bounds it for a mask laid out in pairs: under 12^-640 for this set.

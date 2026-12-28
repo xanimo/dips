@@ -196,6 +196,7 @@ What it takes as hypotheses and does not prove:
 * The number m_k of seeds that give one node key is reduced to the number of seeds that share a part of the seed which the node key gives, such as the chain code, and no further.
 * The sampler's two rounding properties are proved in a separate Lean development of ctgauss, which takes its integer facts from a bounded model checker. The two developments are not linked.
 * The loop in the code has no cap on its attempts and the game's has R.
+* The signer checks its signature and signs again when the check fails. <code>hd_all_retry</code> is the bound for such a signer, with the number of signatures times the chance that a first attempt fails added. That chance is a hypothesis for every key. The 2^-129 below is for a key within measured thresholds and is not in Lean.
 * A chain of hardened steps is the statement once a level, by hand.
 * The statement has the modulus, the dimensions, the roundings, the challenge and the hashes as parameters with hypotheses on them. That this set meets them is by hand: the Lean has no instance at q = 531628033.
 * That the C++ computes what the Lean defines is not proved. It is tested.

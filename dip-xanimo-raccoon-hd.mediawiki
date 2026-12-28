@@ -203,7 +203,7 @@ What it takes as hypotheses and does not prove:
 Estimates for the set, at 0.292 bits a block of BKZ and 2^20 signatures:
 
 <pre>
-key recovery   549 blocks   160 bits
+key recovery   549 blocks   160 bits   (539 and 157 by the estimator's bdd)
 hints          477 blocks   139 bits   (468 and 136 by the estimator's bdd)
 forgery, MSIS  440 blocks   128 bits
 </pre>

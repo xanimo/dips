@@ -222,9 +222,11 @@ On a chain that does not accept the byte nothing changes: a commitment that star
 
 == Reference implementation ==
 
-The verifier in the node is <code>src/crypto/raccoong.cpp</code> on the branch <code>pqc-opcode-raccoon-g</code> at 227b75c345, which is the reference branch of dogecoin/dips#12 at 52960c194d with this byte added on regtest. It has the 54 vectors of the parameter set, of which 6 are valid, changed keys, messages and signatures, and three whole spends by hash type. The node has no signer and no derivation: the spends are signed outside it.
+The verifier in the node is <code>src/crypto/raccoong.cpp</code> on the branch <code>pqc-opcode-raccoon-g</code> of https://github.com/xanimo/dogecoin at fd45c2ef8b, which is the reference branch of dogecoin/dips#12 at 52960c194d with this byte added on regtest. It has the 54 vectors of the parameter set, of which 6 are valid, changed keys, messages and signatures, and three whole spends by hash type. The node has no signer and no derivation: the spends are signed outside it.
 
-The signer, the derivation, the Python model, the parameter search, the tail bounds and the Lean are in <code>raccoon-hd-thm3</code>, and the sampler is https://github.com/xanimo/ctgauss. Neither the branch nor <code>raccoon-hd-thm3</code> is published at the time of writing.
+The signer, the derivation, the Python model, the parameter search, the tail bounds and the Lean are in https://github.com/xanimo/raccoon-hd-thm3, with the Lean under <code>lean/</code> and the notes under <code>notes/</code>. The sampler is https://github.com/xanimo/ctgauss.
+
+A second implementation of verification and of non-hardened derivation, written from this text and not from the reference code, is https://github.com/xanimo/raccoong-c99. It agrees with the reference on the vectors of both.
 
 == What this document does not yet specify ==
 

@@ -159,7 +159,7 @@ A wallet counts the signatures made under a seed node, by that node and all its 
 
 '''Why a cap on signatures.''' Each signature gives the adversary a hint on the secret, and the Hint-MLWE estimate is for Q hints. The same estimate sized for 2^60 signatures gives a key of 4081 bytes and a signature of 13456.
 
-'''Why 31 steps.''' The MSIS bound was sized for the tweaks of a path adding as independent gaussians, and the proof charges a chain of D tweaks at D times one tweak's bound. D = 31 is the most that fits the bound the set was sized for. A lower cap saves no byte.
+'''Why 31 steps.''' The MSIS bound was sized for the tweaks of a path adding as independent gaussians, and the proof charges a chain of D tweaks at D times one tweak's bound. That charge is small at this set, since a tweak's width is 2^6 against a mask's 2^20.5: the MSIS estimate is 442 blocks at D = 1, 440 at D = 31, 439 at D = 48 and 438 at D = 64, where it falls below 128 bits. The bound therefore does not force 31, which is a choice that leaves about half a bit above 128. A lower cap saves no byte.
 
 '''Why a hardened child is a new seed node.''' Its secret is a hash of the parent's secret, so it has no linear relation to the parent's key, and its 2^20 signatures and 31 steps start again.
 

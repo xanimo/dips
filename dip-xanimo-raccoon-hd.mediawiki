@@ -187,6 +187,8 @@ The MSIS and Hint-MLWE terms are taken with the masks as exact rounded gaussians
 
 It depends on Lean's three standard axioms and has no <code>sorry</code>.
 
+A second form of the statement, <code>hd_all_retry_st</code> in <code>St.lean</code>, stops before the extractor. In place of the first three terms it has the chance of one event under the real key plus 2^-74, and <code>hintEv_st</code> shows that the event gives a SelfTargetMSIS solution for [A | I | −t] at half the bound of the extractor's MSIS solution. Written as its chance under a uniform key plus the difference from the real key, that is a SelfTargetMSIS term and the Hint-MLWE term with no square root. Both forms count a classical adversary: the programming of the oracle and the answer to a child's hash query from the parent's oracle are not restated for an adversary that queries in superposition.
+
 An extended public key is the subtree below it. The tweak of an index is a function of the node's chain code, identifier and that index, so a holder of the extended public key computes the key of every non-hardened descendant, which is the point, and also the tweak itself. A holder who is given one non-hardened descendant's secret subtracts that descendant's tweaks from it and has the node's secret, and with it the secret of every non-hardened descendant of the node and of every hardened child of one of them, since a hardened child of a node that is not a seed node is drawn from that node's secret. The hardened children of the seed node itself are drawn from its key seed and are not reached this way. This is BIP32's property at a lattice key and the same care applies: an extended public key handed to a payment server, an auditor or a hardware signer's host is, with any one child's secret beside it, the whole non-hardened subtree.
 
 What it takes as hypotheses and does not prove:
@@ -210,9 +212,10 @@ Estimates for the set, at 0.292 bits a block of BKZ and 2^20 signatures:
 key recovery   549 blocks   160 bits   (539 and 157 by the estimator's bdd)
 hints          477 blocks   139 bits   (468 and 136 by the estimator's bdd)
 forgery, MSIS  440 blocks   128 bits
+forgery, SelfTargetMSIS as MSIS at half that bound   490 blocks   143 bits
 </pre>
 
-At 0.265 a block, which is the quantum sieve's exponent, 440 blocks is 116 bits.
+At 0.265 a block, which is the quantum sieve's exponent, 440 blocks is 116 bits and 490 is 129.
 
 The norm check fails for an honest signature with chance at most 2^-129 and the padding with chance at most 2^-82, for a key within thresholds that 400 of 400 sampled keys met.
 

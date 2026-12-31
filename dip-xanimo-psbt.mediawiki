@@ -99,7 +99,7 @@ The magic is the same, and Dogecoin PSBTs are still not interchangeable with Bit
 Two independent implementations target this format, both using the
 unmodified BIP174 magic (<code>0x70736274ff</code>):
 
-* Dogecoin Core on branch <code>1.15.0-dev-bip174-psbt</code>, with the two commits after a40795d8f1 that enforce the input rules above (<code>psbt-index.py</code>, <code>psbt-legacy-utxo.py</code>). Imports the
+* Dogecoin Core on branch <code>1.15.0-dev-bip174-psbt</code>, with the two commits after 22822b51d2 that enforce the input rules above (<code>psbt-index.py</code>, <code>psbt-legacy-utxo.py</code>). Imports the
   upstream BIP174 PSBT structures and the refactored signing API into
   <code>src/script/sign.{h,cpp}</code> and <code>src/rpc/rawtransaction.cpp</code>,
   with <code>src/wallet/test/psbt_wallet_tests.cpp</code>. The magic constant is
@@ -112,10 +112,11 @@ unmodified BIP174 magic (<code>0x70736274ff</code>):
   decodes the five valid ones, and gives the signer, combiner, finalizer and
   extractor results byte for byte. The creator vector pays bech32 addresses,
   which the branch cannot encode, and is not run.
-  <code>qa/rpc-tests/rpc_psbt.py</code>, which this list used to name as the
-  functional suite, was Bitcoin Core's test unchanged: it was not in the test
-  list and stopped at an RPC the branch does not have, so until that commit
-  nothing ran the vectors. The branch has since removed it. The other fixes a
+  <code>qa/rpc-tests/rpc_psbt.py</code> was Bitcoin Core's test unchanged: it
+  was not in the test list and stopped at an RPC the branch does not have, so
+  until that commit nothing ran the vectors. It now runs pay to public key hash
+  and pay to script hash multisig from creation to a mined transaction. The
+  other fixes a
   script type read before it was
   set, found by fuzzing the reader and the RPCs under the sanitisers:
   <code>decodepsbt</code> failed on any PSBT that carried a witness program of a

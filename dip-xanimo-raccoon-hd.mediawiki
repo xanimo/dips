@@ -93,7 +93,7 @@ Where it is accepted the opcode runs as dogecoin/dips#12 specifies with P = 2144
 
 Where it is not accepted, 0x06 is not a reserved byte in the sense of dogecoin/dips#12: it names no accepted algorithm and the opcode fails, as it does there today, and relay refuses the output. Accepting it later on such a chain makes spendable an output that was not, which is not a soft fork, so a chain that is to take the byte needs it reserved before dogecoin/dips#12 activates there.
 
-The check counts as 8 signature operations. A verification of an earlier set of the same dimensions took 5.4 times an ECDSA verification on one ARM machine and 6.4 to 7.4 times on one x86 machine. It was not measured again for this set.
+The check counts as 8 signature operations. A verification takes 5.3 times an ECDSA verification on one ARM machine and 6.2 to 7.4 times on one x86 machine, where ML-DSA-87 takes 6.4 to 7.6 times and counts as 8.
 
 A spend of the pay-to-script-hash form is a scriptSig of 5703 bytes.
 

@@ -229,7 +229,7 @@ On a chain that does not accept the byte nothing changes: a commitment that star
 
 == Reference implementation ==
 
-The verifier in the node is <code>src/crypto/raccoong.cpp</code> on the branch <code>pqc-opcode-raccoon-g</code> of https://github.com/xanimo/dogecoin at d2fef02290, which is the reference branch of dogecoin/dips#12 at 52960c194d with this byte added on regtest, where <code>-checksigpqraccoong=0</code> turns it off, and the long scriptSig refused for an algorithm that is off. It has the 54 vectors of the parameter set, of which 6 are valid, changed keys, messages and signatures, and three whole spends by hash type. The node has no signer and no derivation: the spends are signed outside it.
+The verifier in the node is <code>src/crypto/raccoong.cpp</code> on the branch <code>pqc-opcode-raccoon-g</code> of https://github.com/xanimo/dogecoin at d650a659d2, which is the reference branch of dogecoin/dips#12 at 52960c194d with this byte added on regtest, where <code>-checksigpqraccoong=0</code> turns it off, and the long scriptSig refused for an algorithm that is off. It has the 54 vectors of the parameter set, of which 6 are valid, changed keys, messages and signatures, and three whole spends by hash type. The signer in the node is <code>src/crypto/raccoong_sign.cpp</code>, which <code>pqkeygen</code> and <code>pqsignrawtransaction</code> call. The node has no derivation, and the three spends of the vectors were signed outside it.
 
 The signer, the derivation, the Python model, the parameter search, the tail bounds and the Lean are in https://github.com/xanimo/raccoon-hd-thm3, with the Lean under <code>lean/</code> and the notes under <code>notes/</code>. The sampler is https://github.com/xanimo/ctgauss.
 
